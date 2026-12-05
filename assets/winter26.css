@@ -4,12 +4,16 @@
    site.css 뒤에 읽는다. 커버에 winter 를 붙인 화면에서만 쓴다(홈, 맛집, 이용 안내, 소식, 정산, 정산 확인, 통계).
    그림은 assets/img/winter26/ 에 있다. 홈은 눈 내린 선릉 솔숲의 다섯 친구, 다른 화면은 눈 덮인 서울이 보이는 창가의 정물.
 
-   글 뒤의 그늘: 그림 위에 불투명한 색 막을 씌우지 않고, 그림에 그늘을 드리운다. 그림마다 방식이 다르다.
+   글 뒤의 그늘: 그림 위에 불투명한 색 막을 씌우지 않고, 그림에 그늘을 두 겹 드리운다.
+   첫째 겹(.cover-inner::before)이 흰 글자의 대비를 지킨다. 그림마다 방식이 다르다.
      홈(푸른 눈밭): 눈 그늘과 같은 색(--veil)보다 밝은 곳만 그 색까지 누른다(mix-blend-mode: darken).
                     이미 그늘인 곳은 그대로 남고, 햇빛이 닿은 밝은 줄무늬만 그늘이 된다.
      배너(밝고 따뜻한 창가): 그림에 --veil 을 곱한다(multiply). 지붕과 나뭇결이 그늘 속에 그대로 남는다.
                     (따뜻한 그림에 darken 을 쓰면 색 채널이 따로 눌려 가장자리가 초록빛으로 뜬다)
-   두 방식 모두 글 뒤가 --veil 보다 밝아질 수 없으니, 어떤 그림이 깔려도 흰 글자 대비는 --veil 이 정한다(5:1 이상).
+     두 방식 모두 글 뒤가 --veil 보다 밝아질 수 없으니, 어떤 그림이 깔려도 흰 글자 대비는 --veil 이 정한다(5:1 이상).
+   둘째 겹(.cover-inner::after)이 깊이와 색조를 준다: 글의 왼쪽 아래 모서리에서 번지는 보랏빛(--depth)을 곱한다.
+     첫째 겹만 있으면 그늘이 민무늬 색 면처럼 밋밋하다. 둘째 겹은 어둡게만 하므로 대비는 더 올라간다.
+   스팟형의 띠는 남보라에서 보라로 가고, 오른쪽에서 새벽빛(분홍에서 연보라)이 들어와 타일을 감싼다.
    그늘의 자리는 글을 따라간다: 글 상자의 첫 줄에서 커버 바닥까지, 왼쪽 끝에서 글 기둥의 오른쪽 끝까지.
    글 기둥의 폭은 글 길이에 맞춰 줄어든다(fit-content). 문구가 길어지거나 줄이 늘면 그늘도 같이 커진다.
 
@@ -17,24 +21,25 @@
    계절을 바꿀 때: 커버의 winter 를 떼고 이 파일의 link 를 빼면 site.css 의 보라 커버로 돌아간다. 규격: docs/IMAGE_SPEC.md 12절
    ============================================================ */
 @media screen and (forced-colors: none) {
-  /* --veil: 그늘의 색(글의 첫 줄 높이), --veil-deep: 커버 바닥의 색. 흰 글자와 5.2:1
+  /* --veil: 그늘의 색(글의 첫 줄 높이), --veil-deep: 커버 바닥의 색. 흰 글자와 5:1 이상
+     --rim: 그늘의 가장자리가 녹는 자리의 색(한 단 밝다), --depth: 둘째 겹이 모서리에서 곱하는 색
      --ink: 그늘보다 짙은 색(알약과 둘째 버튼의 유리, 글자 그림자, 타일 그림자)
      --veil-up, --veil-side: 그늘이 글 위쪽과 오른쪽으로 번지는 거리
      --veil-drop: 그늘이 다 내려앉는 자리를 글의 첫 줄에서 얼마나 내릴지(첫 줄이 제 바탕을 가진 알약일 때만 쓴다)
      색은 보랏빛이 기본이다: 분홍 하늘과 크림색 정물에 드는 그늘의 색이고, 사이트의 보라(#4B2A82)와 그림의 라벤더 하늘 사이에 있다.
-     바탕(보라 띠)은 스팟형 머리와 그림을 못 읽었을 때 보인다. 글이 놓이는 왼쪽 6할은 흰 글자와 6:1 이상 */
+     바탕(보라 띠)은 스팟형 머리와 그림을 못 읽었을 때 보인다. 왼쪽 아래의 남보라에서 오른쪽 위의 보라로 가고, 어디서나 흰 글자와 5.7:1 이상 */
   .cover.winter {
-    --veil: #72649d; --veil-deep: #685b95; --ink: 52, 42, 104;
+    --veil: #72649d; --veil-deep: #5e5198; --rim: 170, 140, 182; --depth: #b9addf; --ink: 52, 42, 104;
     --veil-up: 88px;
     --veil-side: clamp(48px, 8vw, 150px);
     --veil-drop: 0px;
     --veil-fade-y: linear-gradient(180deg, transparent 0, rgba(0, 0, 0, 0.1) calc(var(--veil-up) * 0.22), rgba(0, 0, 0, 0.4) calc(var(--veil-up) * 0.46), rgba(0, 0, 0, 0.78) calc(var(--veil-up) * 0.72), #000 var(--veil-up));
     --veil-fade-x: linear-gradient(270deg, transparent 0, rgba(0, 0, 0, 0.1) calc(var(--veil-side) * 0.22), rgba(0, 0, 0, 0.4) calc(var(--veil-side) * 0.46), rgba(0, 0, 0, 0.78) calc(var(--veil-side) * 0.72), #000 var(--veil-side));
-    background: linear-gradient(110deg, #514a96, #5e56a3 60%, #746bb4);
+    background: radial-gradient(90% 140% at 0% 100%, rgba(40, 44, 122, 0.6), rgba(40, 44, 122, 0) 62%), linear-gradient(112deg, #45409a 0%, #5a4ca6 46%, #7257b0 100%);
   }
   /* 홈의 그늘은 푸른빛: 그림 속 눈 그늘(#606fa8)에서 한 단 깊은 색.
-     그림이 닿지 않는 자리(아주 넓은 화면의 왼쪽 끝, 폰에서 그림보다 길어진 커버의 바닥)도 같은 색으로 잇는다 */
-  .cover.winter.is-home { --veil: #5a69a6; --veil-deep: #4f5e9e; --ink: 38, 48, 106; }
+     그림이 닿지 않는 자리(아주 넓은 화면의 왼쪽 끝)도 같은 색으로 잇는다 */
+  .cover.winter.is-home { --veil: #5a69a6; --veil-deep: #515ca4; --rim: 112, 126, 190; --depth: #a6a2e2; --ink: 38, 48, 106; }
   .cover.winter.is-home:not(.no-image) { background: var(--veil); }
   /* 홈의 첫 줄은 알약이다(제 유리 바탕이 있다): 그늘을 그만큼 늦춰 다섯 친구의 발치를 덜 가린다. 알약을 빼면 저절로 0 으로 돌아간다 */
   .cover.winter.is-home:has(.cover-inner > .cover-kicker:first-child) { --veil-drop: 24px; }
@@ -44,8 +49,15 @@
   .cover.winter .cover-kicker, .cover.winter .btn-secondary { background-color: rgba(var(--ink), 0.46); }
   .cover.winter .cover-spot { box-shadow: 0 15px 34px -20px rgba(var(--ink), 0.9), 0 0 0 3px rgba(255, 255, 255, 0.16); }
 
-  /* 스팟형(소식, 정산, 정산 확인, 통계): 타일 뒤의 빛무리를 타일 둘레로 좁힌다(글의 오른쪽 끝까지 번지면 그 자리의 흰 글자가 흐려진다) */
-  .cover.winter.is-spot::after { background: radial-gradient(46% 90% at 90% 50%, rgba(255, 255, 255, 0.14), transparent 64%); }
+  /* 스팟형(소식, 정산, 정산 확인, 통계): 띠의 오른쪽에서 새벽빛(분홍에서 연보라)이 들어와 타일을 감싼다.
+     타일의 칸(grid-column 2)에 붙인 타원이고, 중심은 타일 폭의 1.3배 오른쪽, 가로 반지름도 1.3배라 타일의 왼쪽 끝에서 0 이 된다.
+     글은 늘 그 왼쪽 칸에 있으니 빛이 글 뒤로 들어오지 않는다. 크기는 타일 폭과 줄 높이의 배수라 타일이 바뀌어도 따라간다 */
+  .cover.winter.is-spot::after { content: none; }
+  .cover.winter.is-spot:not(.no-image) .cover-inner::before {
+    content: ""; position: absolute; z-index: -1; pointer-events: none;
+    grid-column: 2 / 3; top: -100%; bottom: -100%; left: 0; right: -260%;
+    background: radial-gradient(ellipse 36.1% 46.7% at 36.1% 50%, rgba(255, 200, 206, 0.66) 0%, rgba(214, 166, 228, 0.42) 42%, rgba(160, 130, 214, 0.16) 74%, rgba(160, 130, 214, 0) 100%);
+  }
 
   /* 글 뒤의 그늘(홈과 배너형). 커버가 아니라 글 상자에 붙인다: grid-row 1 은 글의 첫 줄, auto 는 상자의 바닥.
      site.css 의 보라 막(::after)은 쓰지 않는다 */
@@ -54,12 +66,25 @@
     content: ""; position: absolute; z-index: -1; pointer-events: none;
     grid-row: 1 / auto; grid-column: 1 / 2;
     top: calc(var(--veil-drop) - var(--veil-up)); right: calc(-1 * var(--veil-side)); bottom: 0; left: -50vw;
-    background: linear-gradient(180deg, var(--veil) var(--veil-up), var(--veil-deep)); mix-blend-mode: darken;
+    background: linear-gradient(270deg, rgb(var(--rim)) 0, rgba(var(--rim), 0) var(--veil-side)), linear-gradient(180deg, rgb(var(--rim)) 0, var(--veil) var(--veil-up), var(--veil-deep));
+    mix-blend-mode: darken;
     /* 가장자리를 녹이는 마스크 두 장(위쪽, 오른쪽)의 겹친 곳만 남긴다. 아래 장은 그대로 깔리게 따로 적는다(source-over, add) */
     -webkit-mask-image: var(--veil-fade-y), var(--veil-fade-x); mask-image: var(--veil-fade-y), var(--veil-fade-x);
     -webkit-mask-composite: source-in, source-over; mask-composite: intersect, add;
   }
   .cover.winter:not(.is-home):not(.is-spot):not(.no-image) .cover-inner::before { mix-blend-mode: multiply; }
+  /* 둘째 겹: 깊이. 글의 왼쪽 아래 모서리에서 번지는 보랏빛을 곱한다. 가장자리로 갈수록 흰색(곱해도 그대로)이라 마스크 없이 녹는다.
+     그늘보다 넓게 번져서 그늘의 경계가 눈에 띄지 않는다. 곱하기라 그림의 결은 그대로 남고, 글 뒤는 첫째 겹보다 어두워질 뿐이다 */
+  .cover.winter:not(.is-spot):not(.no-image) .cover-inner::after {
+    content: ""; position: absolute; z-index: -1; pointer-events: none;
+    grid-row: 1 / auto; grid-column: 1 / 2;
+    top: calc(var(--veil-drop) - var(--veil-up) * 1.5); right: calc(-1.2 * var(--veil-side)); bottom: 0; left: -50vw;
+    /* 타원의 중심은 글의 왼쪽 아래다(상자의 왼쪽 끝에서 50vw). 그 오른쪽과 왼쪽을 그림 두 장으로 나눠 그린다:
+       오른쪽 장의 반지름은 상자의 오른쪽 끝까지라 화면이 아무리 넓어도 끝에서 딱 흰색이 된다(한 장으로 그리면 넓은 화면에서 오른쪽 끝이 잘려 세로줄이 보인다) */
+    background: radial-gradient(ellipse farthest-side at 0% 100%, var(--depth) 0%, var(--depth) 10%, #fff 100%) 50vw 0 / calc(100% - 50vw) 100% no-repeat,
+                radial-gradient(ellipse farthest-side at 100% 100%, var(--depth) 0%, var(--depth) 10%, #fff 100%) 0 0 / calc(50vw + 1px) 100% no-repeat;
+    mix-blend-mode: multiply;
+  }
 
   /* 배너형(맛집, 이용 안내): 정물은 오른쪽, 글은 왼쪽 아래 */
   .cover.winter img.cover-img { object-position: 68% 53%; }
@@ -110,7 +135,6 @@
 
 /* ── 폰과 좁은 화면(767px 까지) ── */
 @media screen and (forced-colors: none) and (max-width: 767px) {
-  .cover.winter.is-spot { background: linear-gradient(125deg, #514a96, #6058a5); }
   /* 배너형(맛집, 이용 안내)은 폰에서 낮다(160px). 글 기둥을 폭의 6할 안으로 묶어 정물이 오른쪽에서 드러나게 한다 */
   .cover.winter:not(.is-home):not(.is-spot) { --veil-up: 44px; --veil-side: 64px; }
   .cover.winter:not(.is-home):not(.is-spot) .cover-inner { grid-template-columns: fit-content(62%); }
@@ -120,7 +144,7 @@
      (452 = 위 메뉴 56 + 글과 버튼 262 + 아래 메뉴 74 + 다음 섹션 머리 60). 머리가 잘리지 않게 폭의 46% 아래로는 줄이지 않는다.
      그림 상자는 늘 폭의 1.5배 높이(2:3)라, 커버 높이가 달라져도(글이 길어지거나 글자를 키워도) 사람의 크기와 자리는 폭으로만 정해진다.
      --art 가 줄면 그림을 그만큼 위로 올려(솔가지가 잘린다) 사람은 늘 글 바로 위에 선다.
-     그림의 아래 끝은 바탕(--veil)에 녹인다: 글이 길어져 커버가 그림보다 길어져도 이음매가 없다 */
+     그림의 아래 끝은 바탕에 녹인다: 글이 길어져 커버가 그림보다 길어져도 이음매가 없다 */
   .cover.winter.is-home { --art: clamp(46vw, min(66vw, calc(100vh - 452px)), 420px); --veil-up: 72px; }
   @supports (height: 100svh) {
     .cover.winter.is-home { --art: clamp(46vw, min(66vw, calc(100svh - 452px - env(safe-area-inset-bottom))), 420px); }
@@ -133,9 +157,14 @@
   /* 그늘은 발치에서 시작해 글의 첫 줄에서 다 내려앉고, 화면 폭 전체에 깔린다(글이 --art 에서 시작하므로 자리를 직접 적는다) */
   .cover.winter.is-home:not(.no-image) .cover-inner::before {
     grid-area: auto; top: calc(var(--art) + var(--veil-drop) - var(--veil-up)); right: -50vw;
+    /* 눈 그늘의 푸른빛에서 시작해 아래로 갈수록 남보라로 깊어지고, 오른쪽에서는 보랏빛이 번져 온다 */
+    background: radial-gradient(120% 64% at 106% 60%, #7c62b3 0%, rgba(124, 98, 179, 0) 64%), linear-gradient(180deg, rgb(var(--rim)) 0, var(--veil) var(--veil-up), #4b4c9f 60%, #3b3a88 100%);
     -webkit-mask-image: var(--veil-fade-y); mask-image: var(--veil-fade-y);
     -webkit-mask-composite: source-over; mask-composite: add;
   }
+  .cover.winter.is-home:not(.no-image) .cover-inner::after { content: none; }
+  /* 바탕은 그늘의 어느 색보다도 밝게 둔다: 그림의 아래 끝이 바탕에 녹아도 그늘(darken)이 제 색 그대로 나온다 */
+  .cover.winter.is-home:not(.no-image) { background: #8f9ad6; }
   .cover.winter.is-home .cover-inner { min-height: 0; padding-top: var(--art); padding-bottom: 24px; }
   .cover.winter.is-home.no-image .cover-inner { padding-top: 36px; }
   .cover.winter.is-home .cover-title { font-size: clamp(30px, 9vw, 40px); }
@@ -149,7 +178,7 @@
 }
 
 /* ── 눕힌 폰과 크게 확대한 화면(폭 520~767px, 높이 480px 까지): 위아래로 쌓으면 첫 화면이 그림뿐이라 옆으로 나눈다.
-      왼쪽 글(바탕 위), 오른쪽에 다섯 친구. 그림의 왼쪽 끝을 바탕에 녹인다 ── */
+      왼쪽 글(푸른빛에서 남보라로 가는 바탕 위), 오른쪽에 다섯 친구. 그림의 왼쪽 끝을 바탕에 녹인다 ── */
 @media screen and (forced-colors: none) and (min-width: 520px) and (max-width: 767px) and (max-height: 480px) {
   .cover.winter.is-home .cover-img {
     top: 0; left: auto; right: 0; width: 54%; height: 100%; aspect-ratio: auto;
@@ -157,6 +186,7 @@
   }
   .cover.winter.is-home .cover-img img { object-position: 50% -3.2vw; }   /* 세로 그림의 위쪽(사람이 있는 곳)을 본다. 위로 3.2vw 만 넘긴다 */
   .cover.winter.is-home:not(.no-image) .cover-inner::before { content: none; }
+  .cover.winter.is-home:not(.no-image) { background: radial-gradient(90% 120% at 0% 100%, #3b3a88 0%, rgba(59, 58, 136, 0) 70%), linear-gradient(120deg, #4f55a4, #5a69a6 70%); }
   .cover.winter.is-home .cover-inner { grid-template-columns: minmax(0, 46%); padding-top: 22px; padding-bottom: 22px; }
   .cover.winter.is-home .cover-title { font-size: 30px; }
   .cover.winter.is-home .cover-lead { font-size: 15px; }
