@@ -919,7 +919,7 @@
     if (!window.KSHARE) { copy(base + "/party.html"); return; }
     window.KSHARE.share({
       title: o.title, description: o.desc,
-      url: base + "/party.html", imageUrl: base + "/assets/og-party.jpg?v=3", buttonTitle: "우리도 해 보기"
+      url: base + "/party.html", imageUrl: base + "/assets/img/winter26/og-party.jpg", buttonTitle: "우리도 해 보기"
     }).then(function (r) { if (r === "copy") { toast("링크를 복사했어요. 채팅방에 붙여 넣어 주세요."); return; } var m = window.KSHARE.message(r); if (m) toast(m); });
   }
   function copy(text) {
