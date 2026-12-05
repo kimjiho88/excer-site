@@ -27,14 +27,9 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
 
-  <style>
-    /* 단일 가변 폰트 — 이미지 캡처 시 폰트 임베드 부담을 줄여 깨짐 방지 (정산기 전용 유지) */
-    @font-face {
-      font-family: "Pretendard";
-      font-weight: 45 920; font-style: normal; font-display: swap;
-      src: url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/woff2/PretendardVariable.woff2") format("woff2-variations");
-    }
-  </style>
+  <!-- 글꼴: 다른 화면과 같이 나눠 받는 글꼴. 전에는 이 화면만 가변 글꼴 파일 하나를 통째로 불렀는데 그 주소가 404 가 되어 기기 글꼴로 보이고 있었다.
+       저장 그림에 넣을 글꼴은 이미지 저장을 누를 때 한 번 받는다(FONT_URL) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
   <link rel="stylesheet" href="assets/site.css?v=25" />
 
   <style>
@@ -1520,7 +1515,21 @@
 
     const $ = (id) => document.getElementById(id);
     const showToast = (msg) => window.EXCER.toast(msg);
+    /* 저장 그림에 넣을 글꼴: 가변 글꼴 파일 하나를 한 번 받아 그림 안에 넣는다.
+       못 받으면 빈 값을 넘겨 기기 글꼴로 찍는다(빈 값이 아니면 라이브러리가 나눠 받는 글꼴 수십 개를 모두 넣으려 든다) */
+    const FONT_URL = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/variable/woff2/PretendardVariable.woff2";
     let cachedFontCSS = null;
+    async function fontEmbedCSS() {
+      if (cachedFontCSS !== null) return cachedFontCSS;
+      try {
+        const res = await fetch(FONT_URL, { mode: "cors" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const blob = await res.blob();
+        const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+        cachedFontCSS = `@font-face{font-family:"Pretendard Variable";font-style:normal;font-weight:45 920;font-display:block;src:url(${url}) format("woff2-variations"),url(${url}) format("woff2");}`;
+      } catch (e) { cachedFontCSS = ""; }
+      return cachedFontCSS;
+    }
     let receipts = [];            // 영수증 {id, dataUrl} — 메모리 보관(용량 문제로 저장 안 함)
     let fallbackShareUrl = null;  // 항상 null. 개인정보를 링크에 담던 #d= 폴백은 폐기했다(createShareLink 주석 참고)
 
@@ -2336,14 +2345,10 @@
       try {
         button.disabled = true; button.textContent = "저장 중...";
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        if (cachedFontCSS === null && typeof window.htmlToImage.getFontEmbedCSS === "function") {
-          try { cachedFontCSS = await window.htmlToImage.getFontEmbedCSS(target); } catch (e) { cachedFontCSS = ""; }
-        }
         const options = {
-          pixelRatio: 2, backgroundColor: "#FFFFFF", cacheBust: true,
+          pixelRatio: 2, backgroundColor: "#FFFFFF", cacheBust: true, fontEmbedCSS: await fontEmbedCSS(),
           filter: (node) => !(node.classList && node.classList.contains("no-capture"))
         };
-        if (cachedFontCSS) options.fontEmbedCSS = cachedFontCSS;
         await window.htmlToImage.toPng(target, options);   // 한 번 예열: 첫 호출은 글꼴·그림이 덜 실려 빈 곳이 생기는 일이 있다(Safari)
         const dataUrl = await window.htmlToImage.toPng(target, options);
         const link = document.createElement("a");
