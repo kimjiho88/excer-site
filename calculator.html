@@ -27,14 +27,9 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
 
-  <style>
-    /* 단일 가변 폰트 — 이미지 캡처 시 폰트 임베드 부담을 줄여 깨짐 방지 (정산기 전용 유지) */
-    @font-face {
-      font-family: "Pretendard";
-      font-weight: 45 920; font-style: normal; font-display: swap;
-      src: url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/woff2/PretendardVariable.woff2") format("woff2-variations");
-    }
-  </style>
+  <!-- 글꼴: 다른 화면과 같이 나눠 받는 글꼴. 전에는 이 화면만 가변 글꼴 파일 하나를 통째로 불렀는데 그 주소가 404 가 되어 기기 글꼴로 보이고 있었다.
+       저장 그림에 넣을 글꼴은 이미지 저장을 누를 때 한 번 받는다(FONT_URL) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
   <link rel="stylesheet" href="assets/site.css?v=25" />
 
   <style>
@@ -52,8 +47,11 @@
 
     .card-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
     .card-title { margin: 0; font-size: 17px; letter-spacing: -0.035em; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--ink); }
-    /* 단계 그림(2세대 calc-*) — 제목 왼쪽 44px 타일. 입력·결과를 가리지 않는다 */
+    /* 단계 그림(calc-*): 칸 제목 왼쪽의 44px 타일. 예전에는 폼 위에 네 칸짜리 단계 줄로 따로 있었고 폰에서는 그림이 숨었다.
+       칸 머리로 옮겨 세로 자리를 따로 쓰지 않고 폰에서도 보인다. 넷째(결과 공유)는 결과가 준비됐다는 안내 줄에 붙는다.
+       그림을 못 읽으면 img 의 onerror 가 예전 번호 표시(.card-step)로 바꾼다 */
     .kakao-tip { position: relative; }
+    .card-art { width: 44px; height: 44px; border-radius: 13px; box-shadow: 0 0 0 1px rgba(75, 42, 130, 0.08); }
     .card-step {
       display: grid; place-items: center; width: 27px; height: 27px; border-radius: 10px;
       background: var(--grad-brand); color: #fff; font-size: 13px; font-weight: 700; flex: none;
@@ -123,6 +121,7 @@
 
     /* ── 멤버 표시 칩(표시 전용) ── */
     .pchips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+    .pchips:empty { display: none; }
     .pchip {
       display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: var(--r-pill);
       background: var(--pastel-lavender); color: var(--primary); font-size: 12px; font-weight: 600;
@@ -157,12 +156,23 @@
       display: grid; gap: 10px; padding: 15px; border: 1px solid var(--line); border-radius: var(--r-sm);
       background: var(--offwhite);
     }
+    /* 차수가 하나뿐이면 상자 없이 금액 칸만(번호와 이름, 삭제도 없다). 둘째 차수를 더하면 상자가 생긴다 */
+    .round.is-single { padding: 0; border: 0; background: none; }
+    .round-amount-wrap.is-big .input { min-height: 56px; padding-right: 40px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .round-amount-wrap.is-big .input::placeholder { font-weight: 500; color: var(--gray-2); }
+    .round-amount-wrap.is-big .won-suffix { font-size: 15px; }
+    .round-meta .per.is-plain { background: transparent; color: var(--ink-2); padding-left: 0; }
+    .round-meta .mini-btn[aria-expanded="true"] { background: var(--brand-soft); color: var(--brand); }
+    .round-detail { display: grid; gap: 12px; padding-top: 4px; }
+    .round-detail[hidden] { display: none; }
+    .round-detail .round-members { align-items: center; }
+    .round-help { margin: 12px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.55; font-weight: 500; }
+    .round-help[hidden] { display: none; }
     .round-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px; align-items: center; }
     .round-badge {
       display: grid; place-items: center; min-width: 42px; height: 34px; padding: 0 10px; border-radius: 11px;
       background: var(--grad-brand); color: #fff; font-size: 12px; font-weight: 700;
     }
-    .round-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
     .round-amount-wrap { position: relative; }
     .round-amount-wrap .won-suffix { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--gray-2); font-size: 13px; font-weight: 600; pointer-events: none; }
     .round-payer-wrap { position: relative; }
@@ -185,15 +195,7 @@
       background: var(--primary); color: #fff; border: 1px solid var(--primary);
     }
     .mchip.is-off { background: #fff; color: var(--gray-2); border: 1px solid var(--line-strong); text-decoration: line-through; }
-    .round-empty { color: var(--gray); font-size: 12px; font-weight: 700; }
     .round-meta:empty { display: none; }
-
-    .target-help {
-      margin-top: 12px; padding: 13px 15px; border-radius: var(--r-sm);
-      background: var(--brand-soft);
-      color: var(--ink-2); font-size: 13px; line-height: 1.6; font-weight: 600;
-    }
-    .target-help b { color: var(--primary-700); }
 
     /* ── 개인별 추가·차감 ── */
     .adj-list { display: grid; gap: 9px; }
@@ -268,7 +270,11 @@
     }
 
     /* ── 헬퍼 행 ── */
-    .helper-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    /* 맨 아래: 예시와 지우기(가끔 쓰는 것이라 글자 단추로), 자동 저장 안내 */
+    .helper-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 2px; padding: 0 2px; }
+    .helper-row .text-btn { min-height: 40px; }
+    .helper-row .text-btn.is-danger { color: var(--danger); }
+    .helper-row .text-btn:disabled { color: var(--gray-2); cursor: default; text-decoration: none; }
     .save-status { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--gray); font-size: 12px; font-weight: 700; }
     .save-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
 
@@ -297,6 +303,8 @@
     .summary-card::before { content: ""; display: block; width: 18px; height: 3px; border-radius: 2px; background: var(--grad-brand); margin-bottom: 10px; }
     .summary-card span { display: block; margin-bottom: 5px; color: var(--gray); font-size: 12px; font-weight: 600; letter-spacing: 0.01em; }
     .summary-card strong { display: block; color: var(--deep-1); font-size: clamp(14px, 4.3vw, 17px); font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }   /* 100만 원 넘는 7자리도 폰 타일 안에 */
+    .summary-card.is-key { background: var(--brand-soft); border-color: var(--brand-soft); }
+    .summary-card.is-key strong { color: var(--brand); }
 
     /* ── 입금 현황 배지 카드 ── */
     .settle-status {
@@ -425,18 +433,17 @@
     .mention-option { background: rgba(255, 255, 255, 0.72); border-color: rgba(133, 100, 16, 0.18); }
     .mention-option span { color: #7A4A32; }
 
-    .result-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .result-actions .btn { width: 100%; }
-    .result-actions .btn-wide { grid-column: 1 / -1; }
-    .act-hint { grid-column: 1 / -1; margin: -2px 2px 2px; color: var(--ink-2); font-size: var(--fs-caption); line-height: 1.5; font-weight: 500; }
+    /* 보내기: 카카오톡(링크 카드)과 메시지 복사가 한 줄. 그 밖의 버튼(링크, 이미지, 영수증)은 정산 내용 아래에 */
+    .send-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
+    .send-row .btn { width: 100%; min-height: 50px; padding-inline: 10px; }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .result-actions .btn { flex: 1 1 calc(50% - 4px); min-width: 0; padding-inline: 10px; }
+    .result-actions .btn[hidden] { display: none; }
+    .result-actions .btn-wide { flex-basis: 100%; }
+    .act-hint { flex: 1 1 100%; margin: -2px 2px 2px; color: var(--ink-2); font-size: var(--fs-caption); line-height: 1.5; font-weight: 500; }
     .act-hint[hidden] { display: none; }
-    .btn-share { grid-column: 1 / -1; background: var(--pastel-lavender); color: var(--primary); border-color: var(--line); }
-    .btn-share:hover { background: var(--lavender-2); }
-    .share-row { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: column; grid-auto-columns: auto; gap: 8px; }
-    .share-row .btn { width: 100%; }
     .calc-warn { margin-top: 8px; }
     .calc-warn p { margin: 2px 0 0; font-weight: 500; }
-    .calc-stepper { margin: 4px 0 14px; flex-wrap: wrap; }
     /* 멤버 칩의 빼기 버튼, 이름 추가 칸, 최근 함께한 멤버 */
     /* 빼기 버튼: 보이는 원은 작아도 누르는 넓이는 32px(칩 높이 36px 안에서) — 22px 이던 것을 키움 */
     .pchip .pc-x { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -4px -11px -4px 1px; border-radius: 50%; color: inherit; font-size: 16px; line-height: 1; opacity: 0.7; cursor: pointer; }
@@ -460,30 +467,39 @@
     .calc-hint.is-info b { color: var(--ink); }
     .calc-hint.is-done { background: var(--brand-soft); color: var(--ink); border-left: 3px solid var(--brand); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
     .calc-hint.is-done b { color: var(--brand); }
+    .calc-hint.is-done { display: flex; align-items: center; gap: 12px; }
+    .calc-hint.is-done::before {
+      content: ""; flex: none; width: 44px; height: 44px; border-radius: 13px;
+      background: #F7F6F2 url("assets/img/winter26/calc-share-160.webp") center / cover;
+      box-shadow: 0 0 0 1px rgba(75, 42, 130, 0.08);
+    }
 
-    /* ── 47차: 똑같이 나누기, 소식 모임에서 불러오기, 입금 정보 한 줄 ── */
-    .quick-card .card-title { margin: 0 0 12px; }
-    .quick-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; }
-    .quick-row .field { margin: 0; }
-    .quick-out { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--brand-soft); }
-    .quick-out[hidden] { display: none; }
-    .quick-per { margin: 0; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
-    .quick-per b { color: var(--brand); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .quick-per small { color: var(--ink-2); font-size: 12px; font-weight: 600; }
-    .quick-out .btn { min-height: 44px; }
-    .bung-import { margin: 8px 0 10px; }
-    .bung-pick { display: grid; gap: 6px; margin-top: 8px; }
+    /* ── 소식 모임에서 불러오기, 인원만 나누기, 모임 이름과 날짜, 입금 정보 한 줄 ── */
+    .bung-pick { display: grid; gap: 6px; margin: -4px 0 14px; }
     .bung-pick[hidden] { display: none; }
     .bung-pick .bp-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
     .bung-pick .bp-item:hover { border-color: var(--brand); }
     .bung-pick .bp-item small { color: var(--ink-2); font-size: 12px; font-weight: 500; }
     .bung-pick .bp-empty { margin: 0; color: var(--ink-2); font-size: 13px; }
-    .quick-to { margin: 10px 0 0; }
-    .quick-pay { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; color: var(--ink-2); font-size: 13px; font-weight: 600; word-break: break-all; }
-    .quick-pay .text-btn { min-height: 32px; }
-    .bung-import { margin: 0 0 14px; }
+    /* 이름을 적지 않았을 때만 보이는 인원 칸: 이름 칸과 '또는' 의 사이라는 것이 보이게 점선으로 가른다 */
+    .count-only { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line-strong); }
+    .count-only[hidden] { display: none; }
+    .count-only label { color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
+    .count-only label small { color: var(--ink-2); font-size: 12px; font-weight: 500; }
+    .count-only .round-amount-wrap { flex: 0 0 120px; }
+    .count-only .input { padding-right: 34px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .sub-fold { margin-top: 14px; border-top: 1px solid var(--line); }
+    .sub-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; list-style: none; }
+    .sub-fold > summary::-webkit-details-marker { display: none; }
+    .sub-fold > summary::after { content: ""; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform 0.18s var(--ease); }
+    .sub-fold[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+    .sub-fold > .field-grid { padding-bottom: 2px; }
     #resultArea.is-empty > #summaryGrid, #resultArea.is-empty > .receipt-shell, #resultArea.is-empty > .result-actions,
-    #resultArea.is-empty > .kakao-tip, #resultArea.is-empty > .share-row, #resultArea.is-empty > .share-row + .act-hint { display: none; }
+    #resultArea.is-empty > .send-row, #resultArea.is-empty > #sendHint { display: none; }
+    /* 이름 없이 인원만: 입금 명단이 없으니 링크와 정산 내용 카드는 없다. 메시지 복사만 남는다 */
+    #resultArea.is-count > .receipt-shell, #resultArea.is-count > .result-actions, #resultArea.is-count > #sendHint,
+    #resultArea.is-count > #settleStatus, #resultArea.is-count #kakaoShareBtn { display: none; }
+    #resultArea.is-count > .send-row { grid-template-columns: minmax(0, 1fr); }
     .pay-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; color: var(--ink); font-size: var(--fs-sm); }
     .pay-sum[hidden] { display: none; }
     .sample-tag[hidden] { display: none; }
@@ -494,12 +510,10 @@
     @media (max-width: 1023px) {
       .calc-grid { grid-template-columns: 1fr; gap: 14px; }
       .calc-results { position: relative; top: auto; max-height: none; overflow: visible; }
-      /* 한 줄로 쌓일 때는 결과를 입금 정보 바로 뒤에 두고, 선택 항목(추가와 차감, 옵션, 영수증, 이전 정산)은 결과 아래로 */
+      /* 한 줄로 쌓일 때는 결과를 입금 정보 바로 뒤에 두고, 선택 항목(추가와 차감, 옵션, 영수증, 멤버 구성, 이전 정산)과 맨 아래 줄은 결과 아래로 */
       .calc-inputs { display: contents; }
       .calc-results { order: 1; }
-      .calc-inputs > .fold-label.is-opt, .calc-inputs > .fold-card { order: 2; }
-      /* 정산 옵션(1인 금액 단위)은 결과를 바꾸므로 결과 위에 둔다. 나머지 선택 항목만 결과 아래로 */
-      .calc-inputs > #foldOpts { order: 0; }
+      .calc-inputs > .fold-label.is-opt, .calc-inputs > .fold-card, .calc-inputs > .helper-row { order: 2; }
     }
     @media (max-width: 860px) {
       .mobile-bar {
@@ -523,11 +537,6 @@
       .mb-acts { display: inline-flex; flex: none; gap: 6px; }
       .mb-btn.is-ghost { padding: 0 12px; background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.4); }
       .toast { bottom: calc(148px + env(safe-area-inset-bottom)); }
-      /* 결과 보기로 내려오면 타일 바로 아래에 복사와 카카오톡 버튼이 오게, 보이는 순서만 바꾼다 */
-      .calc-results > * { order: 3; }
-      .calc-results > #sampleTag, .calc-results > #calcHint, .calc-results > #warnTop, .calc-results > #summaryGrid { order: 0; }
-      .calc-results > .result-actions, .calc-results > .share-row, .calc-results > .share-row + .act-hint { order: 1; }
-      .calc-results > #settleStatus { order: 2; }
     }
 
     /* 결과 열이 옆에 붙어 입력 열이 좁아지는 1024~1199 와 휴대폰에서는 세 줄로 */
@@ -554,7 +563,7 @@
     }
 
     @media (max-width: 767px) {
-      .field-grid, .result-actions, .round-grid2 { grid-template-columns: 1fr; }
+      .field-grid { grid-template-columns: 1fr; }
       .field.is-wide { grid-column: auto; }
       .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
       .summary-card { padding: 12px 10px; }
@@ -567,7 +576,10 @@
       .receipt-total { text-align: left; order: 2; }
       .save-status { width: 100%; margin-left: 0; justify-content: flex-start; }
     }
-    @media (max-width: 359px) { .summary-card { padding: 12px 8px; } .summary-card strong { font-size: 13px; } }
+    @media (max-width: 359px) {
+      .summary-card { padding: 12px 8px; } .summary-card strong { font-size: 13px; }
+      .send-row { grid-template-columns: minmax(0, 1fr); }
+    }
     /* 입금 정보는 은행과 예금주를 나란히. 320 에서는 좁아서 한 줄씩 둔다 */
     @media (min-width: 360px) and (max-width: 767px) {
       [aria-labelledby="stepTitle3"] .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -620,67 +632,19 @@
 
         <div class="calc-grid">
           <div class="calc-inputs">
-            <div class="helper-row">
-              <button id="loadSampleBtn" class="btn btn-secondary is-sm" type="button">예시 데이터 입력</button>
-              <button id="resetBtn" class="btn btn-danger is-sm" type="button">전체 지우기</button>
-              <span class="save-status"><i></i>입력 내용은 이 브라우저에 자동 저장됩니다.</span>
-            </div>
             <p id="sampleTopTag" class="sample-tag" hidden>예시 데이터입니다. 실제 정산에는 내용을 지우고 입력해 주세요.</p>
 
-            <!-- 똑같이 나누기: 총액과 인원만으로 1인 금액과 한 줄 메시지(이름 없이). 이름별, 차수별 정산은 아래 단계에서 -->
-            <section class="card quick-card" aria-labelledby="quickTitle">
-              <h2 class="card-title" id="quickTitle">똑같이 나누기</h2>
-              <div class="quick-row">
-                <div class="field">
-                  <label for="quickTotal">총액</label>
-                  <div class="round-amount-wrap"><input id="quickTotal" class="input" type="text" inputmode="numeric" maxlength="16" placeholder="예: 52,000" autocomplete="off" /><span class="won-suffix">원</span></div>
-                </div>
-                <div class="field">
-                  <label for="quickCount">인원 <small>나 포함</small></label>
-                  <div class="round-amount-wrap"><input id="quickCount" class="input" type="text" inputmode="numeric" placeholder="예: 4" autocomplete="off" /><span class="won-suffix">명</span></div>
-                </div>
-              </div>
-              <div class="field quick-to">
-                <label for="quickTo">받는 사람 <small>선택</small></label>
-                <input id="quickTo" class="input" type="text" maxlength="24" placeholder="예: 도윤" autocomplete="off" />
-              </div>
-              <div class="quick-out" id="quickOut" hidden>
-                <p class="quick-per" id="quickPerLine"></p>
-                <button id="quickCopyBtn" class="btn btn-primary" type="button">메시지 복사</button>
-                <p class="quick-pay" id="quickPay"></p>
-              </div>
-            </section>
-
-            <p class="fold-label">이름별, 차수별로 나누기</p>
-            <!-- 진행 단계 — 넓은 화면에서는 2세대 정산 그림(calc-*) 80px 카드 넷, 좁은 화면에서는 점 stepper(그림 숨김). 그림을 못 읽으면 글만 -->
-            <ol class="stepper calc-stepper is-cards" id="calcStepper" aria-label="정산 진행 단계">
-              <li class="is-on"><img class="spot-img st-img" src="assets/img/winter26/calc-members-160.webp" srcset="assets/img/winter26/calc-members-160.webp 160w, assets/img/winter26/calc-members-320.webp 320w" sizes="80px" width="320" height="320" alt="" decoding="async" onerror="this.closest('li').classList.add('no-image');this.remove()" /><span>모임과 멤버</span></li>
-              <li><img class="spot-img st-img" src="assets/img/winter26/calc-rounds-160.webp" srcset="assets/img/winter26/calc-rounds-160.webp 160w, assets/img/winter26/calc-rounds-320.webp 320w" sizes="80px" width="320" height="320" alt="" decoding="async" onerror="this.closest('li').classList.add('no-image');this.remove()" /><span>차수 금액</span></li>
-              <li><img class="spot-img st-img" src="assets/img/winter26/calc-payment-160.webp" srcset="assets/img/winter26/calc-payment-160.webp 160w, assets/img/winter26/calc-payment-320.webp 320w" sizes="80px" width="320" height="320" alt="" decoding="async" onerror="this.closest('li').classList.add('no-image');this.remove()" /><span>입금 정보</span></li>
-              <li><img class="spot-img st-img" src="assets/img/winter26/calc-share-160.webp" srcset="assets/img/winter26/calc-share-160.webp 160w, assets/img/winter26/calc-share-320.webp 320w" sizes="80px" width="320" height="320" alt="" decoding="async" onerror="this.closest('li').classList.add('no-image');this.remove()" /><span>결과 공유</span></li>
-            </ol>
-
-            <!-- 1. 모임 정보와 멤버 -->
+            <!-- 1. 함께한 사람: 이름을 적거나(모임 글에서 불러오거나), 이름 없이 인원만. 이름이 있으면 입금 확인 링크까지, 인원만이면 1인 금액과 메시지까지 -->
             <section class="card is-lg" aria-labelledby="stepTitle1">
-              <div class="card-head"><h2 class="card-title" id="stepTitle1"><span class="card-step">1</span>모임 정보와 멤버</h2></div>
-              <!-- 소식의 모임 글에서 모임명, 날짜, 모임장, 참석 명단을 한 번에 가져온다(모임 글의 '정산하기' 는 calculator.html?bung=글번호 로 온다) -->
-              <div class="bung-import">
+              <div class="card-head">
+                <h2 class="card-title" id="stepTitle1"><img class="spot-img card-art" src="assets/img/winter26/calc-members-160.webp" srcset="assets/img/winter26/calc-members-160.webp 160w, assets/img/winter26/calc-members-320.webp 320w" sizes="44px" width="320" height="320" alt="" decoding="async" onerror="var s=document.createElement('span');s.className='card-step';s.textContent='1';this.replaceWith(s)" />함께한 사람</h2>
+                <!-- 소식의 모임 글에서 모임명, 날짜, 모임장, 참석 명단을 한 번에 가져온다(모임 글의 '정산하기' 는 calculator.html?bung=글번호 로 온다) -->
                 <button id="bungPickBtn" class="btn btn-secondary is-sm" type="button" aria-expanded="false" aria-controls="bungPick"><svg class="ic is-sm" aria-hidden="true"><use href="#i-calendar"/></svg> 소식 모임에서 불러오기</button>
-                <div id="bungPick" class="bung-pick" hidden></div>
               </div>
-              <div class="field-grid">
-                <div class="field is-wide">
-                  <label for="eventTitle">모임명</label>
-                  <input id="eventTitle" class="input" type="text" placeholder="예: 강남 저녁 모임" />
-                </div>
-                <div class="field">
-                  <label for="eventDate">날짜</label>
-                  <input id="eventDate" class="input" type="date" />
-                </div>
-                <div class="field">
-                  <label for="hostName">모임장</label>
-                  <input id="hostName" class="input" type="text" placeholder="예: 엑서" />
-                </div>
+              <div id="bungPick" class="bung-pick" hidden></div>
+              <div class="field">
+                <label for="hostName">모임장</label>
+                <input id="hostName" class="input" type="text" placeholder="예: 엑서" autocomplete="off" />
               </div>
               <div class="field card-sub">
                 <label for="membersText">참여 멤버</label>
@@ -698,31 +662,39 @@
                   <div id="recentMembers" class="recent-chips"></div>
                 </div>
               </div>
-              <div class="card-sub" id="favWrap">
-                <div class="fav-head">
-                  <label id="favLabel">저장한 멤버 구성</label>
-                  <button id="saveGroupBtn" class="mini-btn" type="button">＋ 현재 구성 저장</button>
-                </div>
-                <div id="groupChips" class="group-chips" aria-labelledby="favLabel"></div>
+              <!-- 이름을 적지 않았을 때만 보인다: 인원수만으로 나눈다(예전의 '똑같이 나누기') -->
+              <div class="count-only" id="countOnly">
+                <label for="quickCount">이름 없이 인원만 <small>나 포함</small></label>
+                <div class="round-amount-wrap"><input id="quickCount" class="input" type="text" inputmode="numeric" placeholder="예: 4" autocomplete="off" /><span class="won-suffix">명</span></div>
               </div>
+              <details class="sub-fold" id="foldMeet">
+                <summary>모임 이름과 날짜</summary>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="eventTitle">모임명</label>
+                    <input id="eventTitle" class="input" type="text" placeholder="예: 강남 저녁 모임" />
+                  </div>
+                  <div class="field">
+                    <label for="eventDate">날짜</label>
+                    <input id="eventDate" class="input" type="date" />
+                  </div>
+                </div>
+              </details>
             </section>
 
-            <!-- 2. 차수별 비용 + 결제자 -->
+            <!-- 2. 금액: 차수가 하나면 금액 칸 하나만. 빠진 사람과 결제자는 차수마다 접어 둔다 -->
             <section class="card is-lg" aria-labelledby="stepTitle2">
               <div class="card-head">
-                <h2 class="card-title" id="stepTitle2"><span class="card-step">2</span>차수별 비용과 결제자</h2>
+                <h2 class="card-title" id="stepTitle2"><img class="spot-img card-art" src="assets/img/winter26/calc-rounds-160.webp" srcset="assets/img/winter26/calc-rounds-160.webp 160w, assets/img/winter26/calc-rounds-320.webp 320w" sizes="44px" width="320" height="320" alt="" decoding="async" onerror="var s=document.createElement('span');s.className='card-step';s.textContent='2';this.replaceWith(s)" />금액</h2>
                 <button id="addRoundBtn" class="btn btn-secondary is-sm" type="button">＋ 차수 추가</button>
               </div>
               <div id="roundsHost" class="round-list"></div>
-              <div class="target-help">
-                차수마다 참여하지 않은 사람만 눌러서 제외합니다.
-                결제자를 선택하면 받을 금액이 결제자별로 정리됩니다.
-              </div>
+              <p class="round-help" id="roundHelp" hidden>차수마다 참여하지 않은 사람만 눌러서 제외합니다. 결제자를 선택하면 받을 금액이 결제자별로 정리됩니다.</p>
             </section>
 
             <!-- 3. 입금 정보 -->
             <section class="card is-lg" aria-labelledby="stepTitle3">
-              <div class="card-head"><h2 class="card-title" id="stepTitle3"><span class="card-step">3</span>입금 정보 <span class="badge-soft">선택</span></h2></div>
+              <div class="card-head"><h2 class="card-title" id="stepTitle3"><img class="spot-img card-art" src="assets/img/winter26/calc-payment-160.webp" srcset="assets/img/winter26/calc-payment-160.webp 160w, assets/img/winter26/calc-payment-320.webp 320w" sizes="44px" width="320" height="320" alt="" decoding="async" onerror="var s=document.createElement('span');s.className='card-step';s.textContent='3';this.replaceWith(s)" />입금 정보 <span class="badge-soft">선택</span></h2></div>
               <!-- 입금 정보는 정산마다 같은 일이 많아 따로 저장해 두고(전체 지우기에도 남는다), 채워져 있으면 한 줄로 보인다 -->
               <p class="pay-sum" id="paySum" hidden><span id="paySumText"></span><button id="payEditBtn" class="text-btn" type="button">바꾸기</button></p>
               <div id="payFields">
@@ -789,9 +761,18 @@
                   <button type="button" data-msg="detail">상세형</button>
                 </div>
               </div>
-              <div class="opt-row" style="margin-bottom:0">
+              <div class="opt-row">
                 <label>안내 문구</label>
                 <div id="noticeOptions" class="notice-options"></div>
+              </div>
+              <!-- 카카오톡에 붙여넣을 때의 @ 표시(결과 옆에 늘 떠 있던 안내 상자를 옮겼다) -->
+              <div class="kakao-tip" style="margin-bottom:0">
+                <p class="kakao-tip-title">카카오톡에 붙여넣을 때</p>
+                <p>붙여넣은 글의 @이름은 태그(멘션)로 바뀌지 않습니다. 멤버에게 알림을 보내려면 메시지를 보낸 뒤 채팅창에 @를 입력하고 목록에서 이름을 골라 주세요.</p>
+                <label class="notice-option mention-option">
+                  <input id="mentionToggle" type="checkbox" />
+                  <span><b>이름 앞에 @ 표시</b><br />보기 편하도록 표시만 합니다.</span>
+                </label>
               </div>
               </div>
             </details>
@@ -820,6 +801,19 @@
               </div>
             </details>
 
+            <!-- 저장한 멤버 구성: 멤버가 둘 이상이거나 저장한 구성이 있을 때만 보인다 -->
+            <details class="card fold-card" id="favWrap">
+              <summary class="fold-head">
+                <h2 class="card-title" id="favLabel">저장한 멤버 구성</h2>
+                <span class="fold-note" id="favFoldNote">저장 없음</span>
+                <span class="fold-mark" aria-hidden="true"></span>
+              </summary>
+              <div class="fold-body">
+                <div class="card-head" style="justify-content:flex-end"><button id="saveGroupBtn" class="mini-btn" type="button">＋ 현재 구성 저장</button></div>
+                <div id="groupChips" class="group-chips" aria-labelledby="favLabel"></div>
+              </div>
+            </details>
+
             <!-- 이전 정산 기록 -->
             <details class="card fold-card" id="historyCard">
               <summary class="fold-head">
@@ -835,14 +829,26 @@
                 <div id="historyList" class="history-list"></div>
               </div>
             </details>
+
+            <div class="helper-row">
+              <button id="loadSampleBtn" class="text-btn" type="button">예시 데이터 입력</button>
+              <button id="resetBtn" class="text-btn is-danger" type="button">전체 지우기</button>
+              <span class="save-status"><i></i>입력 내용은 이 브라우저에 자동 저장됩니다.</span>
+            </div>
           </div>
 
-          <!-- 우측: 결과 -->
+          <!-- 우측: 결과. 위에서부터 숫자 요약, 보내기(카카오톡, 복사), 입금 현황, 정산 내용(이미지로 저장되는 부분), 그 밖의 버튼 -->
           <aside id="resultArea" class="calc-results" aria-label="정산 결과">
             <p id="sampleTag" class="sample-tag" hidden>예시 데이터입니다. 실제 정산에는 내용을 지우고 입력해 주세요.</p>
             <div id="calcHint" class="calc-hint" role="status" hidden></div>
             <div id="warnTop" class="callout is-warn calc-warn" hidden></div>
             <div id="summaryGrid" class="summary-grid"></div>
+
+            <div class="send-row">
+              <button id="kakaoShareBtn" class="btn btn-kakao" type="button"><svg class="ic is-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카카오톡으로 링크 보내기</button>
+              <button id="copyTextBtn" class="btn btn-primary" type="button">메시지 복사</button>
+            </div>
+            <p class="act-hint" id="sendHint">입금 확인 링크가 카드로 들어갑니다. 링크가 없으면 먼저 만듭니다.</p>
 
             <div id="settleStatus" class="settle-status" hidden>
               <div class="ss-top">
@@ -862,26 +868,12 @@
             </section>
 
             <div class="result-actions">
-              <button id="copyTextBtn" class="btn btn-primary" type="button">메시지 복사</button>
+              <button id="shareLinkBtn" class="btn btn-secondary btn-wide" type="button"><svg class="ic is-sm" aria-hidden="true"><use href="#i-link"/></svg> 입금 확인 링크 만들기</button>
+              <button id="copyShareLinkBtn" class="btn btn-secondary" type="button" hidden><svg class="ic is-sm" aria-hidden="true"><use href="#i-link"/></svg> 링크 복사</button>
               <button id="saveImageBtn" class="btn btn-secondary" type="button">이미지 저장</button>
               <button id="sendReceiptBtn" class="btn btn-secondary btn-wide" type="button" hidden>영수증 보내기</button>
               <p id="receiptHint" class="act-hint" hidden>메시지에는 영수증 사진이 실리지 않습니다. 메시지를 붙여넣은 뒤 영수증 보내기로 사진을 따로 보내 주세요. 입금 확인 링크에는 영수증이 최대 2장 함께 담깁니다.</p>
-              <button id="shareLinkBtn" class="btn btn-share" type="button"><svg class="ic is-sm" aria-hidden="true"><use href="#i-link"/></svg> 입금 확인 링크 만들기</button>
             </div>
-
-            <div class="kakao-tip">
-              <p class="kakao-tip-title">카카오톡에 붙여넣을 때</p>
-              <p>붙여넣은 글의 @이름은 태그(멘션)로 바뀌지 않습니다. 멤버에게 알림을 보내려면 메시지를 보낸 뒤 채팅창에 @를 입력하고 목록에서 이름을 골라 주세요.</p>
-              <label class="notice-option mention-option">
-                <input id="mentionToggle" type="checkbox" />
-                <span><b>이름 앞에 @ 표시</b><br />보기 편하도록 표시만 합니다.</span>
-              </label>
-            </div>
-            <div class="share-row">
-              <button id="kakaoShareBtn" class="btn btn-kakao" type="button"><svg class="ic is-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카카오톡으로 링크 보내기</button>
-              <button id="copyShareLinkBtn" class="btn btn-secondary" type="button" hidden><svg class="ic is-sm" aria-hidden="true"><use href="#i-link"/></svg> 링크 복사</button>
-            </div>
-            <p class="act-hint">입금 확인 링크가 카드로 들어갑니다. 링크가 없으면 먼저 만듭니다.</p>
           </aside>
         </div>
       </div>
@@ -1380,6 +1372,7 @@
     const SETTLE_KEYS_KEY = "excer_settle_keys_v1";
     const HISTORY_KEY = "excer_calc_history_v1";
     const PAY_KEY = "excer_calc_pay_v1";   // 입금 정보는 정산마다 같은 일이 많아 따로 둔다(전체 지우기에도 남는다)
+    const HOST_KEY = "excer_calc_host_v1"; // 지난번 모임장 이름. 새 정산을 열 때 모임장 칸에 미리 넣는다(전체 지우기에도 남는다)
     const MAX_RECEIPTS = 10;
     const MAX_HISTORY = 30;
     const SUPA = window.SUPA;   // assets/site-core.js
@@ -1423,12 +1416,16 @@
       } catch (e) {}
       return { bank: "", account: "", holder: "", kakao: false };
     }
-    /* 처음 여는 화면은 빈 칸(예시는 '예시 데이터 입력' 단추로만). 입금 정보와 @ 표시는 물려받는다 */
+    function loadHost() { try { return String(localStorage.getItem(HOST_KEY) || "").slice(0, 24); } catch (e) { return ""; } }
+    /* 처음 여는 화면은 빈 칸(예시는 '예시 데이터 입력' 단추로만). 입금 정보와 @ 표시는 물려받는다.
+       모임장 칸에는 지난번 이름을 미리 넣는다. hostAuto 는 '사람이 적은 것이 아니라 미리 넣은 것' 이라는 표시다:
+       이것만 있을 때는 입력한 것이 없는 화면으로 본다(지우기와 불러오기에서 묻지 않는다). 칸을 고치면 꺼진다 */
     function emptyState(keep) {
       keep = keep || {};
+      const lastHost = loadHost();
       return {
         sample: false,
-        eventTitle: "", eventDate: today(), hostName: "", membersText: "",
+        eventTitle: "", eventDate: today(), hostName: lastHost, hostAuto: !!lastHost, membersText: "",
         rounds: [createRound()],
         adjustments: [],
         rounding: keep.rounding ? Object.assign({}, keep.rounding) : { unit: 1, mode: "round" },
@@ -1492,6 +1489,7 @@
       if (typeof parsed.shareId !== "string" || !/^[a-z0-9]{8,32}$/.test(parsed.shareId)) delete parsed.shareId;
       const q = parsed.quick && typeof parsed.quick === "object" ? parsed.quick : {};
       parsed.quick = { total: Math.max(0, Number(q.total) || 0), count: Math.max(0, Math.floor(Number(q.count) || 0)) };
+      parsed.hostAuto = parsed.hostAuto === true && !!String(parsed.hostName || "").trim();
       return parsed;
     }
 
@@ -1502,6 +1500,11 @@
         const parsed = normalizeState(JSON.parse(raw));
         // 똑같이 나누기 값은 한 번 쓰고 마는 일이 많다. 12시간이 지났으면 비워서 지난 값을 그대로 복사하지 않게
         if (parsed && parsed.savedAt && Date.now() - Number(parsed.savedAt) > 12 * 3600000) parsed.quick = { total: 0, count: 0 };
+        // 예전의 '똑같이 나누기' 총액 칸은 없어졌다. 차수 금액이 비어 있으면 첫 차수로 옮기고, 아니면 버린다(금액 칸은 이제 하나다)
+        if (parsed && parsed.quick.total > 0) {
+          if (!parsed.rounds.some((r) => Number(r.amount) > 0)) parsed.rounds[0].amount = parsed.quick.total;
+          parsed.quick.total = 0;
+        }
         // 예전에는 처음 열면 예시가 채워져 저장됐다. 손대지 않은 예시는 빈 화면으로(입금 정보는 따로 저장한 값)
         if (parsed && parsed.sample) return emptyState({ atMark: parsed.atMark });
         return parsed;
@@ -1512,7 +1515,21 @@
 
     const $ = (id) => document.getElementById(id);
     const showToast = (msg) => window.EXCER.toast(msg);
+    /* 저장 그림에 넣을 글꼴: 가변 글꼴 파일 하나를 한 번 받아 그림 안에 넣는다.
+       못 받으면 빈 값을 넘겨 기기 글꼴로 찍는다(빈 값이 아니면 라이브러리가 나눠 받는 글꼴 수십 개를 모두 넣으려 든다) */
+    const FONT_URL = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/variable/woff2/PretendardVariable.woff2";
     let cachedFontCSS = null;
+    async function fontEmbedCSS() {
+      if (cachedFontCSS !== null) return cachedFontCSS;
+      try {
+        const res = await fetch(FONT_URL, { mode: "cors" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const blob = await res.blob();
+        const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+        cachedFontCSS = `@font-face{font-family:"Pretendard Variable";font-style:normal;font-weight:45 920;font-display:block;src:url(${url}) format("woff2-variations"),url(${url}) format("woff2");}`;
+      } catch (e) { cachedFontCSS = ""; }
+      return cachedFontCSS;
+    }
     let receipts = [];            // 영수증 {id, dataUrl} — 메모리 보관(용량 문제로 저장 안 함)
     let fallbackShareUrl = null;  // 항상 null. 개인정보를 링크에 담던 #d= 폴백은 폐기했다(createShareLink 주석 참고)
 
@@ -1522,7 +1539,12 @@
       saveTimer = setTimeout(() => {
         state.savedAt = Date.now();
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* quota 등 무시 */ }
-        if (!state.sample) { try { localStorage.setItem(PAY_KEY, JSON.stringify(state.pay)); } catch (e) {} }
+        if (!state.sample) {
+          try { localStorage.setItem(PAY_KEY, JSON.stringify(state.pay)); } catch (e) {}
+          // 모임장 이름: 사람이 적었거나 모임 글에서 온 것만 기억한다(미리 넣은 것을 되새기지 않는다)
+          const h = cleanName(state.hostName);
+          if (h && !state.hostAuto) { try { localStorage.setItem(HOST_KEY, h.slice(0, 24)); } catch (e) {} }
+        }
       }, 250);
     }
 
@@ -1630,9 +1652,7 @@
       $("payHolder").value = state.pay.holder;
       $("payKakao").checked = state.pay.kakao;
       $("mentionToggle").checked = state.atMark === true;
-      $("quickTotal").value = state.quick.total ? formatNumber(state.quick.total) : "";
       $("quickCount").value = state.quick.count ? String(state.quick.count) : "";
-      $("quickTo").value = state.hostName;
       syncPay();
     }
     /* 입금 정보가 채워져 있으면 칸 대신 한 줄. '바꾸기' 를 누르면 칸이 열린다(치는 동안은 접지 않는다) */
@@ -1643,23 +1663,19 @@
       $("payFields").hidden = fold;
       if (fold) $("paySumText").textContent = payText();
     }
-    /* 똑같이 나누기: 총액 ÷ 인원(1인 금액 단위는 정산 옵션을 따른다). 받는 사람은 모임장 칸, 없으면 예금주 */
+    /* 인원만 나누기(예전의 '똑같이 나누기'): 참여 멤버 칸에 이름이 없을 때만. 금액 칸의 합 ÷ 인원(1인 금액 단위는 정산 옵션을 따른다).
+       받는 사람은 모임장 칸, 없으면 예금주. 이름이 없으니 입금 확인 링크는 만들 수 없고 메시지만 복사한다 */
+    function namesTyped() { return parseNames(state.membersText).length > 0; }
+    function roundsTotal() { return state.rounds.reduce((sum, r) => sum + Math.max(0, Math.round(Number(r.amount) || 0)), 0); }
     function quickCalc() {
-      const total = state.quick.total, count = state.quick.count;
+      if (namesTyped()) return null;
+      const total = roundsTotal(), count = state.quick.count;
       if (!total || !count) return null;
       const per = window.CalcCore.roundToUnit(total / count, state.rounding.unit, state.rounding.mode);
       return { total, count, per, to: cleanName(state.hostName) || state.pay.holder.trim() };
     }
-    function renderQuick() {
-      const q = quickCalc();
-      $("quickOut").hidden = !q;
-      if (q) {
-        $("quickPerLine").innerHTML = `1인 <b>${formatWon(q.per)}</b>${q.per * q.count !== q.total ? ` <small>합계 ${formatWon(q.per * q.count)}</small>` : ""}`;
-        // 저장된 계좌가 있으면 메시지에 들어간다는 것을 보이고, 없으면 넣으러 가는 단추
-        const pt = payText();
-        $("quickPay").innerHTML = pt ? `<span>입금계좌 ${escapeHTML(pt)}</span><button type="button" class="text-btn" data-act="go-pay">바꾸기</button>` : `<button type="button" class="text-btn" data-act="go-pay">계좌 넣기</button>`;
-      }
-    }
+    /* 인원 칸은 이름을 적기 전까지만 보인다(이름이 있으면 인원은 이름 수다) */
+    function renderCountOnly() { $("countOnly").hidden = namesTyped(); }
     function buildQuickText() {
       const q = quickCalc(); if (!q) return "";
       const L = [];
@@ -1672,7 +1688,7 @@
     }
     async function copyQuickText() {
       const text = buildQuickText();
-      if (!text) { showToast("총액과 인원을 넣어 주세요."); return; }
+      if (!text) { showToast("금액과 인원을 넣어 주세요."); return; }
       const ok = await copyToClipboard(text);
       if (!ok) { showCopyFallback(text, "정산 메시지"); return; }
       showToast("정산 메시지를 복사했습니다. 채팅창에 붙여넣어 주세요.");
@@ -1687,11 +1703,12 @@
             const isHost = sameName(n, host);
             return `<span class="pchip${isHost ? " is-host" : ""}">${escapeHTML(n)}${isHost ? " (모임장)" : `<button type="button" class="pc-x" data-remove-member="${escapeHTML(n)}" aria-label="${escapeHTML(n)} 빼기">×</button>`}</span>`;
           }).join("") + count
-        : `<span class="pchip">멤버 없음</span>`;
+        : "";
       renderRecentMembers(members);
       // 처음 쓰는 사람에게는 입력 칸 하나만: 한 줄 추가 칸은 최근 멤버가 있을 때, 멤버 구성 저장은 두 명 이상이거나 저장한 구성이 있을 때
       $("memberAddRow").hidden = !recentMemberNames().length;
       $("favWrap").hidden = !(members.length > 1 || (memberGroups || []).length);
+      renderCountOnly();
     }
     /* 최근 함께한 멤버 — 저장한 구성과 이전 정산에서 모은 이름 가운데 아직 목록에 없는 사람. 누르면 추가 */
     function recentMemberNames() {
@@ -1783,57 +1800,72 @@
       return opts;
     }
 
+    /* 차수의 '참석과 결제자' 칸이 열려 있는지(저장하지 않는다). 사람이 여닫은 적이 없으면:
+       빠진 사람이나 따로 고른 결제자가 있는 차수, 그리고 둘째 차수부터는 열어 둔다(2차는 빠진 사람이 있기 마련이다) */
+    const roundOpen = {};
+    function roundIsOpen(r, idx) {
+      if (Object.prototype.hasOwnProperty.call(roundOpen, r.id)) return roundOpen[r.id];
+      return idx > 0 || r.excluded.length > 0 || !!r.payer;
+    }
     function roundMetaHTML(r) {
+      if (!namesTyped()) return "";   // 인원만 나눌 때는 차수마다 고를 것이 없다
       const members = memberPool();
       const active = members.filter((n) => !r.excluded.includes(n));
       const amount = Math.max(0, Number(r.amount) || 0);
-      const allOn = members.length > 0 && active.length === members.length;
       const perText = (amount && active.length)
         ? `<span class="per">${active.length}명, 1인 <b>${formatWon(Math.floor(amount / active.length))}~</b></span>`
-        : (members.length ? `<span class="per" style="background:transparent;color:var(--gray)">${active.length}명 참여</span>` : "");
-      return perText + (members.length ? `<button class="mini-btn" type="button" data-action="toggle-all" data-round-id="${escapeHTML(r.id)}">${allOn ? "전체 끄기" : "전체 켜기"}</button>` : "");
+        : `<span class="per is-plain">${active.length}명 참여</span>`;
+      const open = roundIsOpen(r, state.rounds.indexOf(r));
+      return perText + `<button class="mini-btn" type="button" data-action="toggle-detail" data-round-id="${escapeHTML(r.id)}" aria-expanded="${open}">참석과 결제자</button>`;
     }
 
     function renderRounds() {
       const members = memberPool();
       const host = cleanName(state.hostName);
+      const multi = state.rounds.length > 1;
+      const detailOk = namesTyped();
       $("roundsHost").innerHTML = state.rounds.map((r, idx) => {
         const ex = new Set(r.excluded);
+        const open = detailOk && roundIsOpen(r, idx);
+        const allOn = members.length > 0 && r.excluded.length === 0;
+        const rid = escapeHTML(r.id);
         return `
-        <div class="round" data-round-id="${escapeHTML(r.id)}">
-          <div class="round-head">
+        <div class="round${multi ? "" : " is-single"}" data-round-id="${rid}">
+          ${multi ? `<div class="round-head">
             <span class="round-badge">${idx + 1}차</span>
             <input class="input" type="text" placeholder="예: 고기집 (선택)" value="${escapeHTML(r.name)}" aria-label="${idx + 1}차 이름"
-              data-field="round-name" data-round-id="${escapeHTML(r.id)}" />
-            <button class="mini-btn" type="button" data-action="del-round" data-round-id="${escapeHTML(r.id)}">삭제</button>
+              data-field="round-name" data-round-id="${rid}" />
+            <button class="mini-btn" type="button" data-action="del-round" data-round-id="${rid}">삭제</button>
+          </div>` : ""}
+          <div class="round-amount-wrap is-big">
+            <input class="input" type="text" inputmode="numeric" placeholder="${multi ? "금액" : "예: 52,000"}" aria-label="${multi ? (idx + 1) + "차 " : ""}금액(원)"
+              value="${r.amount ? formatNumber(r.amount) : ""}" data-field="round-amount" data-round-id="${rid}" />
+            <span class="won-suffix">원</span>
           </div>
-          <div class="round-grid2">
-            <div class="round-amount-wrap">
-              <input class="input" type="text" inputmode="numeric" placeholder="금액" style="padding-right:34px" aria-label="${idx + 1}차 금액(원)"
-                value="${r.amount ? formatNumber(r.amount) : ""}" data-field="round-amount" data-round-id="${escapeHTML(r.id)}" />
-              <span class="won-suffix">원</span>
-            </div>
+          <div class="round-meta">${roundMetaHTML(r)}</div>
+          ${detailOk ? `<div class="round-detail"${open ? "" : " hidden"}>
             <div class="round-payer-wrap">
               <span class="payer-tag">결제</span>
-              <select class="select" data-field="round-payer" data-round-id="${escapeHTML(r.id)}" aria-label="${idx + 1}차 결제자 선택">
+              <select class="select" data-field="round-payer" data-round-id="${rid}" aria-label="${idx + 1}차 결제자 선택">
                 ${payerOptions(r.payer)}
               </select>
             </div>
-          </div>
-          <div class="round-meta">${roundMetaHTML(r)}</div>
-          <div class="round-members">
-            ${members.length
-              ? members.map((n) => {
+            <div class="round-members">
+              ${members.map((n) => {
                   const on = !ex.has(n);
                   const isHost = sameName(n, host);
                   return `<button class="mchip ${on ? "is-on" : "is-off"}" type="button" aria-pressed="${on}"
-                    data-round-id="${escapeHTML(r.id)}" data-name="${escapeHTML(n)}">${escapeHTML(n)}${isHost ? " (모임장)" : ""}</button>`;
-                }).join("")
-              : `<span class="round-empty">참여 멤버를 먼저 입력해 주세요.</span>`}
-          </div>
+                    data-round-id="${rid}" data-name="${escapeHTML(n)}">${escapeHTML(n)}${isHost ? " (모임장)" : ""}</button>`;
+                }).join("")}
+              <button class="mini-btn" type="button" data-action="toggle-all" data-round-id="${rid}">${allOn ? "전체 끄기" : "전체 켜기"}</button>
+            </div>
+          </div>` : ""}
         </div>`;
       }).join("");
+      syncRoundHelp();
     }
+    /* 안내 문장은 차수마다 되풀이하지 않고 목록 아래에 한 번만: 펼친 '참석과 결제자' 칸이 하나라도 있을 때 */
+    function syncRoundHelp() { $("roundHelp").hidden = !document.querySelector("#roundsHost .round-detail:not([hidden])"); }
 
     function renderAdjustments() {
       const members = memberPool();
@@ -1925,6 +1957,7 @@
 
       $("receiptFoldNote").textContent = receipts.length ? `사진 ${receipts.length}장` : "첨부 없음";
       $("historyFoldNote").textContent = historyList.length ? `${historyList.length}건 보관 중` : "기록 없음";
+      $("favFoldNote").textContent = memberGroups.length ? `${memberGroups.length}개 저장` : "저장 없음";
     }
 
     /* 들어 있는 내용이 있으면 펼쳐 둔다. 다만 '그때 한 번'만 —
@@ -1932,6 +1965,7 @@
     function openFoldsWithContent() {
       if (state.adjustments.some((a) => a.name && a.amount)) $("foldAdj").open = true;
       if (receipts.length) $("foldReceipt").open = true;
+      if (state.eventTitle.trim()) $("foldMeet").open = true;   // 모임 이름이 있으면 보이게(모임 글에서 불러온 정산)
     }
 
     function renderNotices() {
@@ -1956,11 +1990,22 @@
         if (el.className !== cls) el.className = cls;
         if (el.innerHTML !== html) el.innerHTML = html;
       };
-      $("resultArea").classList.toggle("is-empty", !c.totalAmount);
+      /* 이름 없이 인원만: 숫자 셋과 메시지 복사만 보인다(입금 명단이 없으니 링크와 영수증 꼴 카드는 없다).
+         갈림은 '참여 멤버 칸에 이름을 적었는가' 하나다. 모임장 칸은 보지 않는다:
+         모임장 이름은 지난번 것이 미리 들어와 있기도 해서, 그것만으로 이름별 계산으로 넘어가면 인원 칸이 먹지 않는다 */
+      const countMode = !namesTyped();
+      const q = countMode ? quickCalc() : null;
+      const blank = countMode ? !q : !c.totalAmount;   // 보여 줄 결과가 없다
+      $("resultArea").classList.toggle("is-empty", blank);
+      $("resultArea").classList.toggle("is-count", !!q);
       $("resetBtn").disabled = !(state.sample || hasRealInput());
       if (hintEl) {
-        if (!c.totalAmount && quickCalc()) {
-          setHint(hintEl, "calc-hint is-info", "똑같이 나누기는 위 카드에서 복사합니다. 이름별로 나누면 여기에 결과가 나옵니다.");
+        if (q) {
+          hintEl.hidden = true;
+        } else if (countMode && state.quick.count && !roundsTotal()) {
+          setHint(hintEl, "calc-hint is-info", "차수 금액을 입력해 주세요. 총 금액이 0원보다 커야 결과가 만들어집니다.");
+        } else if (countMode && c.members.length) {
+          setHint(hintEl, "calc-hint is-info", "모임장 외에 참여 멤버를 더 입력하면 금액을 나눠 계산합니다.");
         } else if (!c.members.length) {
           setHint(hintEl, "calc-hint is-info", "참여 멤버를 입력해 주세요. 모임장과 멤버 이름을 입력하면 계산을 시작합니다.");
         } else if (!c.totalAmount) {
@@ -1983,26 +2028,12 @@
       const sampleTag = $("sampleTag");
       if (sampleTag) sampleTag.hidden = !state.sample;
       $("sampleTopTag").hidden = !state.sample;
-      renderQuick();
-
-      /* 진행 단계 표시 — 멤버(2명 이상) → 금액 → 계좌 → 공유 */
-      const stepper = $("calcStepper");
-      if (stepper) {
-        const s1 = c.members.length > 1, s2 = c.totalAmount > 0, s3 = !!(state.pay.bank.trim() && accountDigits());
-        const done = [s1, s2, s3, s1 && s2 && s3], on = [!s1, s1 && !s2, s1 && s2 && !s3, false];
-        stepper.querySelectorAll("li").forEach((li, i) => {
-          li.classList.toggle("is-done", !!done[i]); li.classList.toggle("is-on", !!on[i]);
-          // 화면 낭독기에도 단계 상태를: 현재 단계는 aria-current, 완료·진행 중은 숨긴 글자로
-          if (on[i]) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
-          let sr = li.querySelector(".sr-only");
-          if (!sr) { sr = document.createElement("span"); sr.className = "sr-only"; li.appendChild(sr); }
-          sr.textContent = done[i] ? " (완료)" : on[i] ? " (진행 중)" : "";
-        });
-      }
+      renderCountOnly();
       /* 확인 필요 항목은 결과 맨 위에도 — 영수증 맨 아래에만 두면 스크롤 밖이라 못 본다 */
       const warnTop = $("warnTop");
       if (warnTop) {
-        warnTop.hidden = !c.warnings.length;
+        // 인원만 나눌 때는 띄우지 않는다: 이름이 없어 생기는 '참여 멤버가 없어 제외' 는 이 흐름에서는 틀린 말이다
+        warnTop.hidden = !c.warnings.length || countMode;
         if (c.warnings.length) warnTop.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><div><b>확인 필요 ${c.warnings.length}건</b>${c.warnings.map((w) => `<p>${escapeHTML(w)}</p>`).join("")}</div>`;
       }
       const cs = $("copyShareLinkBtn");
@@ -2011,9 +2042,22 @@
       /* 요약 타일 */
       // 한 사람이 다 냈으면 그 사람이 지는 돈은 '부담' 이 아니라 자기 몫이다. 타일은 받는 사람에게도 뜻이 있는 1인 금액으로
       const burdenLabel = c.payers.filter((p) => p.paidTotal > 0).length > 1 ? "결제자 부담" : "모임장 몫";
+      if (q) {
+        $("summaryGrid").innerHTML = `
+          <div class="summary-card"><span>총 비용</span><strong>${formatWon(q.total)}</strong></div>
+          <div class="summary-card is-key"><span>1인</span><strong>${formatWon(q.per)}</strong></div>
+          <div class="summary-card"><span>인원</span><strong>${q.count}명</strong></div>`;
+        $("summaryGrid").classList.toggle("is-long", q.total >= 1000000);
+        $("mbTotal").textContent = formatWon(q.total);
+        $("mbPerLabel").textContent = "1인";
+        $("mbPer").textContent = formatWon(q.per);
+        $("mobileBar").hidden = false;
+        $("captureTarget").innerHTML = "";
+        return;
+      }
       $("summaryGrid").innerHTML = `
         <div class="summary-card"><span>총 비용</span><strong>${formatWon(c.totalAmount)}</strong></div>
-        <div class="summary-card">${c.perPerson.uniform ? `<span>1인</span><strong>${formatWon(c.perPerson.value)}</strong>` : `<span>참여</span><strong>${c.perPerson.count}명</strong>`}</div>
+        <div class="summary-card is-key">${c.perPerson.uniform ? `<span>1인</span><strong>${formatWon(c.perPerson.value)}</strong>` : `<span>참여</span><strong>${c.perPerson.count}명</strong>`}</div>
         <div class="summary-card"><span>입금 합계</span><strong>${formatWon(c.totalReceivable)}</strong></div>`;
       $("summaryGrid").classList.toggle("is-long", c.totalAmount >= 1000000);
 
@@ -2021,7 +2065,7 @@
       $("mbTotal").textContent = formatWon(c.totalAmount);
       $("mbPerLabel").textContent = c.perPerson.uniform ? "1인" : "참여";
       $("mbPer").textContent = c.perPerson.uniform ? formatWon(c.perPerson.value) : `${c.perPerson.count}명`;
-      $("mobileBar").hidden = !c.totalAmount;
+      $("mobileBar").hidden = blank;
 
       /* 영수증(캡처 대상) */
       const canSend = !!(state.pay.bank.trim() && accountDigits());
@@ -2283,7 +2327,7 @@
       if (!sampleGuard("copy")) return;
       if (!calc().rows.length) {
         if (quickCalc()) { copyQuickText(); return; }
-        showToast("복사할 정산이 없습니다. 총액과 인원, 또는 멤버와 차수 금액을 넣어 주세요.");
+        showToast("복사할 정산이 없습니다. 금액과 인원, 또는 멤버와 차수 금액을 넣어 주세요.");
         return;
       }
       const text = buildCopyText();
@@ -2301,14 +2345,10 @@
       try {
         button.disabled = true; button.textContent = "저장 중...";
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        if (cachedFontCSS === null && typeof window.htmlToImage.getFontEmbedCSS === "function") {
-          try { cachedFontCSS = await window.htmlToImage.getFontEmbedCSS(target); } catch (e) { cachedFontCSS = ""; }
-        }
         const options = {
-          pixelRatio: 2, backgroundColor: "#FFFFFF", cacheBust: true,
+          pixelRatio: 2, backgroundColor: "#FFFFFF", cacheBust: true, fontEmbedCSS: await fontEmbedCSS(),
           filter: (node) => !(node.classList && node.classList.contains("no-capture"))
         };
-        if (cachedFontCSS) options.fontEmbedCSS = cachedFontCSS;
         await window.htmlToImage.toPng(target, options);   // 한 번 예열: 첫 호출은 글꼴·그림이 덜 실려 빈 곳이 생기는 일이 있다(Safari)
         const dataUrl = await window.htmlToImage.toPng(target, options);
         const link = document.createElement("a");
@@ -2680,7 +2720,7 @@
       const payload = buildSharePayload();
       if (!payload.rows.length) { showToast("공유할 입금 명단이 없습니다. 멤버와 금액을 먼저 입력해 주세요."); return null; }
       const btn = $("shareLinkBtn");
-      const prevLabel = btn.textContent;
+      const prevLabel = btn.innerHTML;   // 아이콘까지 그대로 되돌린다
       shareInFlight = true;
       btn.disabled = true; btn.textContent = "링크 만드는 중...";
       try {
@@ -2737,7 +2777,7 @@
         }
       } finally {
         shareInFlight = false;
-        btn.disabled = false; btn.textContent = prevLabel;
+        btn.disabled = false; btn.innerHTML = prevLabel;
       }
     }
 
@@ -2828,7 +2868,7 @@
         return;
       }
       if (!same) {
-        const filled = !state.sample && (parseNames(state.membersText).length || cleanName(state.hostName) || state.rounds.some((r) => Number(r.amount) > 0) || state.adjustments.length);
+        const filled = !state.sample && (parseNames(state.membersText).length || (cleanName(state.hostName) && !state.hostAuto) || state.rounds.some((r) => Number(r.amount) > 0) || state.adjustments.length);
         if (filled && !window.confirm(`지금 정산은 이전 정산에 남기고 "${post.title || "모임"}" 정산을 새로 시작합니다. 계속할까요?`)) return;
         if (filled) saveHistorySnapshot(true);
         state = emptyState({ atMark: state.atMark === true, pay: state.sample ? loadPay() : state.pay, rounding: state.rounding, msgStyle: state.msgStyle });
@@ -2837,17 +2877,27 @@
       }
       state.eventTitle = String(post.title || "");
       if (/^\d{4}-\d{2}-\d{2}$/.test(m.date || "")) state.eventDate = m.date;
-      state.hostName = host;
+      state.hostName = host; state.hostAuto = false;
       state.membersText = (names || []).filter((n) => !sameName(n, host)).join("\n");
       // 차수와 추가와 차감에 남은 옛 이름은 정리한다(명단 밖 사람이 결제자로 남지 않게)
       const pool = memberPool();
       state.rounds.forEach((r) => { r.excluded = r.excluded.filter((n) => pool.includes(n)); if (r.payer && !pool.includes(r.payer)) r.payer = ""; });
       state.adjustments = state.adjustments.filter((a) => !a.name || pool.includes(a.name));
       $("bungPick").hidden = true; $("bungPickBtn").setAttribute("aria-expanded", "false");
-      hydrateInputs(); renderAll(); saveState();
+      hydrateInputs(); renderAll(); openFoldsWithContent(); saveState();
       showToast(names === null ? "참석 명단을 불러오지 못해 모임명과 모임장만 넣었습니다." : `멤버 ${pool.length}명을 불러왔습니다. 차수 금액을 넣어 주세요.`);
       const card = document.querySelector('[aria-labelledby="stepTitle2"]');
       if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 76) });
+    }
+    /* 끝난 모임만(시작 시각이 지난 것). 정산은 모임 뒤에 한다 */
+    async function endedBungs() {
+      const nowKst = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace("T", " ");
+      return ((await fetchBungList()) || []).filter((p) => { const m = metaOf(p); return !(m.date && m.time && (m.date + " " + m.time) > nowKst); });
+    }
+    function bungItemHTML(p) {
+      const m = metaOf(p);
+      const sub = [shortDateKo(m.date) + (m.time ? " " + m.time : ""), p.author ? "모임장 " + p.author : "", p.attend_count != null ? "참석 " + p.attend_count + "명" : ""].filter(Boolean).join(", ");
+      return `<button type="button" class="bp-item" data-bung="${Number(p.id)}">${escapeHTML(p.title || "모임")}<small>${escapeHTML(sub)}</small></button>`;
     }
     async function toggleBungPick() {
       const box = $("bungPick"), btn = $("bungPickBtn");
@@ -2855,16 +2905,21 @@
       box.hidden = false; btn.setAttribute("aria-expanded", "true");
       box.innerHTML = `<p class="bp-empty">불러오는 중입니다.</p>`;
       try {
-        const nowKst = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace("T", " ");
-        const rows = ((await fetchBungList()) || []).filter((p) => { const m = metaOf(p); return !(m.date && m.time && (m.date + " " + m.time) > nowKst); });
-        box.innerHTML = rows && rows.length
-          ? rows.map((p) => {
-              const m = metaOf(p);
-              const sub = [shortDateKo(m.date) + (m.time ? " " + m.time : ""), p.author ? "모임장 " + p.author : "", p.attend_count != null ? "참석 " + p.attend_count + "명" : ""].filter(Boolean).join(", ");
-              return `<button type="button" class="bp-item" data-bung="${Number(p.id)}">${escapeHTML(p.title || "모임")}<small>${escapeHTML(sub)}</small></button>`;
-            }).join("")
-          : `<p class="bp-empty">최근 2주 안의 모임 글이 없습니다.</p>`;
+        const rows = await endedBungs();
+        box.innerHTML = rows && rows.length ? rows.map(bungItemHTML).join("") : `<p class="bp-empty">최근 2주 안의 모임 글이 없습니다.</p>`;
       } catch (e) { box.innerHTML = `<p class="bp-empty">모임 글을 불러오지 못했습니다.</p>`; }
+    }
+    /* 빈 화면으로 열었을 때: 지난번 모임장 이름으로 올라온 최근 모임이 있으면 누르기만 하면 되게 먼저 보여 준다(셋까지).
+       그 사이 무엇이든 적기 시작했거나 목록을 직접 열었으면 띄우지 않는다. 못 읽으면 조용히 넘어간다 */
+    async function autoBungPick() {
+      const me = loadHost();
+      if (!me || state.sample || hasDetailInput()) return;
+      try {
+        const rows = (await endedBungs()).filter((p) => sameName(cleanName(p.author), me)).slice(0, 3);
+        if (!rows.length || state.sample || hasDetailInput() || !$("bungPick").hidden) return;
+        $("bungPick").innerHTML = rows.map(bungItemHTML).join("");
+        $("bungPick").hidden = false; $("bungPickBtn").setAttribute("aria-expanded", "true");
+      } catch (e) {}
     }
 
     /* ============================================================
@@ -2896,10 +2951,10 @@
     /* 지금 화면에 실제로 넣은 것이 있는지(예시는 빼고). 없으면 지우기와 불러오기에서 묻지 않는다 */
     function hasDetailInput() {
       if (state.sample) return false;
-      return !!(parseNames(state.membersText).length || cleanName(state.hostName) || state.eventTitle.trim() ||
+      return !!(parseNames(state.membersText).length || (cleanName(state.hostName) && !state.hostAuto) || state.eventTitle.trim() ||
         state.rounds.some((r) => Number(r.amount) > 0) || state.adjustments.length);
     }
-    function hasRealInput() { return hasDetailInput() || (!state.sample && !!(state.quick.total || state.quick.count)); }
+    function hasRealInput() { return hasDetailInput() || (!state.sample && !!state.quick.count); }
     function resetAll() {
       // @ 표시는 방 성격에 따른 설정이고, 입금 정보는 다음 정산에도 쓰는 일이 많아 남긴다(예시의 가짜 계좌는 버린다)
       state = emptyState({ atMark: state.atMark === true, pay: state.sample ? loadPay() : state.pay, rounding: state.rounding, msgStyle: state.msgStyle });
@@ -2908,9 +2963,10 @@
       fallbackShareUrl = null;
       hideSettleStatus();
       renderReceiptThumbs();
-      $("foldAdj").open = false; $("foldReceipt").open = false;
+      $("foldAdj").open = false; $("foldReceipt").open = false; $("foldMeet").open = false;
+      Object.keys(roundOpen).forEach((k) => { delete roundOpen[k]; });
       hydrateInputs(); renderAll(); saveState();
-      $("quickTitle").scrollIntoView({ block: "start" });
+      $("stepTitle1").scrollIntoView({ block: "start" });
       showToast(state.pay.bank.trim() || state.pay.account.trim() ? "모두 지웠습니다. 입금 정보는 남겨 두었습니다." : "모두 지웠습니다.");
     }
 
@@ -2929,6 +2985,8 @@
       const wrap = document.querySelector(`.round[data-round-id="${CSS.escape(id)}"] .round-meta`);
       if (!round || !wrap) return;
       wrap.innerHTML = roundMetaHTML(round);
+      const all = wrap.parentNode.querySelector("[data-action='toggle-all']");
+      if (all) all.textContent = (memberPool().length > 0 && round.excluded.length === 0) ? "전체 끄기" : "전체 켜기";
     }
 
     function bindEvents() {
@@ -2936,7 +2994,7 @@
       document.querySelector(".calc-inputs").addEventListener("input", () => { if (state.sample) { state.sample = false; renderAndSave(); } });
       $("eventTitle").addEventListener("input", (e) => { state.eventTitle = e.target.value; renderAndSave(); });
       $("eventDate").addEventListener("input", (e) => { state.eventDate = e.target.value; renderAndSave(); });
-      $("hostName").addEventListener("input", (e) => { state.hostName = e.target.value; $("quickTo").value = state.hostName; renderMembers(); renderRounds(); renderAdjustments(); renderAndSave(); });
+      $("hostName").addEventListener("input", (e) => { state.hostName = e.target.value; state.hostAuto = false; renderMembers(); renderRounds(); renderAdjustments(); renderAndSave(); });
       // 칸에서 손을 떼면 보이는 것과 쓰이는 것을 맞춘다 — 속으로만 @ 를 떼면 왜 다른지 알 수 없다
       $("hostName").addEventListener("focusout", (e) => {
         const clean = cleanName(e.target.value);
@@ -3033,7 +3091,20 @@
           const members = memberPool();
           const allOn = members.length > 0 && round.excluded.length === 0;
           round.excluded = allOn ? members.slice() : [];
+          roundOpen[round.id] = true;   // 누른 칸이 다시 그리면서 접히지 않게
           renderRounds(); renderAndSave();
+          return;
+        }
+        const detail = e.target.closest("[data-action='toggle-detail']");
+        if (detail) {
+          const round = findRound(detail.dataset.roundId);
+          const panel = detail.closest(".round").querySelector(".round-detail");
+          if (!round || !panel) return;
+          const open = panel.hidden;
+          roundOpen[round.id] = open;
+          panel.hidden = !open;
+          detail.setAttribute("aria-expanded", String(open));
+          syncRoundHelp();
           return;
         }
         const chip = e.target.closest(".mchip");
@@ -3150,7 +3221,7 @@
         if (load) {
           const g = memberGroups.find((x) => x.id === load.dataset.gid);
           if (!g) return;
-          state.hostName = String(g.host || "");
+          state.hostName = String(g.host || ""); state.hostAuto = false;
           state.membersText = String(g.membersText || "");
           hydrateInputs(); renderAll(); saveState();
           showToast(`"${g.name}" 멤버를 불러왔습니다.`);
@@ -3230,20 +3301,9 @@
         showToast(state.atMark ? "이름 앞에 @를 표시합니다. 카카오톡 태그는 따로 해 주세요." : "이름만 표시합니다.");
       });
 
-      /* 똑같이 나누기, 입금 정보 바꾸기, 소식 모임 불러오기 */
-      $("quickTotal").addEventListener("input", (e) => { state.quick.total = toAmount(e.target.value); renderQuick(); saveState(); });
-      $("quickTotal").addEventListener("focusout", (e) => { e.target.value = state.quick.total ? formatNumber(state.quick.total) : ""; });
-      $("quickCount").addEventListener("input", (e) => { state.quick.count = Math.min(999, Math.floor(Number(String(e.target.value).replace(/[^\d.]/g, "")) || 0)); renderQuick(); saveState(); });
+      /* 인원만 나누기, 입금 정보 바꾸기, 소식 모임 불러오기 */
+      $("quickCount").addEventListener("input", (e) => { state.quick.count = Math.min(999, Math.floor(Number(String(e.target.value).replace(/[^\d.]/g, "")) || 0)); renderAndSave(); });
       $("quickCount").addEventListener("focusout", (e) => { e.target.value = state.quick.count ? String(state.quick.count) : ""; });
-      $("quickCopyBtn").addEventListener("click", copyQuickText);
-      $("quickTo").addEventListener("input", (e) => { state.hostName = e.target.value; $("hostName").value = state.hostName; renderMembers(); renderRounds(); renderAdjustments(); renderAndSave(); });
-      $("quickPay").addEventListener("click", (e) => {
-        if (!e.target.closest('[data-act="go-pay"]')) return;
-        payOpen = true; syncPay();
-        const card = document.querySelector('[aria-labelledby="stepTitle3"]');
-        window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 76) });
-        $("payBank").focus({ preventScroll: true });
-      });
       $("payEditBtn").addEventListener("click", () => { payOpen = true; syncPay(); $("payBank").focus(); });
       $("bungPickBtn").addEventListener("click", toggleBungPick);
       $("bungPick").addEventListener("click", (e) => { const b = e.target.closest("[data-bung]"); if (b) importBung(Number(b.dataset.bung)); });
@@ -3262,7 +3322,7 @@
           });
           $("mobileBar").classList.toggle("is-away", away.top || away.res);
         }, { threshold: 0 });
-        barIo.observe($("calcStepper"));
+        barIo.observe($("stepTitle1"));   // 맨 위(첫 칸의 제목)가 보이는 동안에는 바를 띄우지 않는다
         barIo.observe($("resultArea"));
       }
     }
@@ -3282,6 +3342,7 @@
     try {
       const u = new URL(location.href), b = Number(u.searchParams.get("bung"));
       if (b > 0) { u.searchParams.delete("bung"); history.replaceState(null, "", u.pathname + u.search + u.hash); importBung(b); }
+      else autoBungPick();
     } catch (e) {}
   </script>
 </body>

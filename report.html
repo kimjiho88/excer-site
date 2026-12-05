@@ -36,7 +36,7 @@
 
   <style>
     /* 활동 통계(32차). 매달 링크를 누른 멤버가 폰으로 1분 안에 이번 달 우리 방이 얼마나 붐볐는지, 누가 무엇으로 이름이 올랐는지, 나는 어땠는지를 본다.
-       발행본 하나에 기간 하나. 섹션은 한눈에 보기(119차), 칭호, 순위, 흐름, 평소. 칸 맞춤은 구조로(숫자 칸 줄 고정, 메달과 작은 칭호는 subgrid, 홀수 칸 늘리기와 줄바꿈 칩 없음).
+       발행본 하나에 기간 하나. 섹션은 내 카드, 칭호, 순위, 모임, 흐름, 평소(150차: 사람이 먼저, 방의 흐름과 평소는 뒤). 칸 맞춤은 구조로(숫자 칸 줄 고정, 메달과 작은 칭호는 subgrid, 홀수 칸 늘리기와 줄바꿈 칩 없음).
        차트 색은 역할별 토큰으로만 쓴다. 글자는 잉크색만 */
     :root {
       --viz-accent: #4B2A82;
@@ -46,6 +46,9 @@
       --viz-zero: #F1EEF3;
       --viz-band: #F4F1F7;
       --viz-ref: #625A6C;
+      --viz-grid: rgba(98, 90, 108, 0.14);   /* 색 판 위에서도 보이는 가는 격자 */
+      /* 하루 여섯 구간의 하늘빛(장식): 시간별 하루 평균의 구간 판과 작은 칭호의 시간대 아이콘이 같이 쓴다 */
+      --sky-morning: #FFF4D6; --sky-lunch: #FFF8E1; --sky-afternoon: #FDEEDD; --sky-evening: #F9E4DC; --sky-night: #E6E8F6; --sky-dawn: #EAE5F5;
       --viz-seq-1: #BDA9DB; --viz-seq-2: #9C7ECB; --viz-seq-3: #6A45A8; --viz-seq-4: #3E2270;
       /* 주제 4색: validate_palette.js --pairs all 통과(대비 WARN 은 범례 글과 아이콘으로 보완) */
       --topic-food: #eda100; --topic-meet: #2a78d6; --topic-out: #199e70; --topic-info: #e87ba4;
@@ -130,7 +133,11 @@
     .card-foot .table-twin[open] { grid-column: 1 / -1; margin-top: 8px; }
     @media (min-width: 768px) { .rp-head h2 { font-size: 26px; line-height: 34px; } }
     @media (min-width: 900px) { .rp-grid.is-8-4 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; } }
-    @media (min-width: 900px) { .rp-pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 24px; align-items: start; } }
+    @media (min-width: 900px) {
+      .rp-pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 24px; align-items: start; }
+      .rp-pair.has-meet > #secFlow { grid-column: 1 / -1; }
+      .rp-pair.has-meet > #secFlow > .rp-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+    }
     @media (min-width: 1080px) {
       html { scroll-padding-top: calc(var(--nav-h) + var(--rp-jump-h) + 8px); }   /* 붙어 있는 바로가기 아래로 */
       .rp-pair { column-gap: 32px; }
@@ -162,13 +169,80 @@
       .rp-strip:not(.is-sheet) .tv { font-size: 32px; line-height: 40px; }
       .rp-strip:not(.is-sheet) .tl, .rp-strip:not(.is-sheet) .ts { font-size: 13px; line-height: 20px; }
     }
-    @media (min-width: 900px) { #weekdayStrip { --cols: 1; } #weekdayStrip > .cell + .cell { box-shadow: inset 0 1px 0 var(--line); } }
     @media (min-width: 900px) {
       .rp-top { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 16px; align-items: end; margin-top: 16px; }
+      .rp-top > #heroTiles { order: -1; }
       /* 찾기 칸의 제목을 숫자 칸의 라벨 줄에, 입력 칸을 숫자 칸의 아래 끝에 맞춘다 */
       .rp-top .find-bar { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; padding-top: calc(16px + 1px); }   /* 숫자 칸의 안쪽 여백 16 + 테두리 1 */
     }
     @media (max-width: 899px) { .find-bar { max-width: 480px; } }
+
+    /* ── 내 카드(기억한 이름이 있을 때 찾기 칸 자리에): 이름표와 '다른 이름', 그 아래 누르는 카드 한 줄(그림, 이름, 순위와 칭호) ── */
+    .me-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 4px; }
+    .me-lb { margin: 0; color: var(--brand); font-size: 13px; line-height: 18px; font-weight: 700; }
+    .me-other { position: relative; min-height: 28px; padding: 0 4px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .me-other::after { content: ""; position: absolute; inset: -8px -4px; }
+    .me-main { grid-column: 1 / -1; display: grid; grid-template-columns: 56px minmax(0, 1fr) 16px; column-gap: 12px; align-items: center; width: 100%; min-height: 72px; padding: 8px 16px 8px 12px;
+      border: 1px solid var(--line); border-radius: var(--rp-r); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .me-art { display: grid; place-items: center; width: 56px; height: 56px; }
+    .me-art img { width: 56px; height: 56px; object-fit: contain; }
+    .me-ic { display: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
+    .me-ic .ic { width: 22px; height: 22px; }
+    .me-main.no-image .me-ic { display: grid; }
+    .me-txt { display: grid; row-gap: 2px; min-width: 0; }
+    .me-txt b { font-size: 16px; line-height: 22px; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
+    .me-txt > span { color: var(--ink-2); font-size: 13px; line-height: 18px; font-weight: 500; }
+    .me-chev { width: 16px; height: 16px; color: var(--brand); }
+    @media (hover: hover) and (pointer: fine) { .me-main:hover { border-color: var(--brand); } .me-other:hover { color: var(--brand); } }
+    @media (max-width: 899px) { .me-card { max-width: 480px; } }
+
+    /* ── 모임: 숫자 칸, 많이 한 모임(사진 여섯), 자주 간 곳(순위 줄), 모인 요일과 시간(일곱 줄 여섯 칸 표) ── */
+    .mk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; margin: 0; padding: 0; list-style: none; }
+    .mk { display: grid; align-content: start; min-width: 0; }
+    .mk img, .mk.no-image::before { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 8px; border-radius: 12px; object-fit: cover; background: var(--viz-zero); }
+    .mk.no-image::before { content: ""; }
+    .mk b { color: var(--ink); font-size: 15px; line-height: 22px; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+    .mk span { color: var(--ink-2); font-size: 13px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .mp-list { margin: 0; padding: 0; list-style: none; }
+    .mp-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-rows: minmax(22px, auto) 6px; column-gap: 12px; row-gap: 4px; align-items: start; padding: 8px 0; box-shadow: inset 0 -1px 0 var(--line); }
+    .mp-row:first-child { padding-top: 0; }
+    .mp-row:last-child { padding-bottom: 0; box-shadow: none; }
+    .mp-row.is-first .rank-no { border-radius: 50%; background: var(--viz-accent); color: #fff; }
+    .mp-row.is-first .rank-bar > span { background: var(--viz-accent); }
+    .mw { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; margin: -2px; width: calc(100% + 4px); font-size: 12px; line-height: 16px; }
+    .mw th { padding: 0; color: var(--ink-2); font-weight: 500; text-align: center; white-space: nowrap; }
+    .mw thead th { padding-bottom: 2px; }
+    .mw thead td { width: 20px; padding: 0; }
+    .mw tbody th { text-align: left; }
+    .mw tbody td { height: 28px; padding: 0; border-radius: 4px; color: var(--ink); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+    .mw td.hq4, .mw td.hq5 { color: #fff; }
+    .mw td.is-cur { outline: 2px solid var(--ink); outline-offset: 1px; }
+    #meetWhenCard .card-foot { grid-template-columns: minmax(0, 1fr); }
+    #secMeet .meet-skel { display: none; height: 320px; border-radius: var(--rp-r); }
+    #secMeet.is-loading .meet-skel { display: block; }
+    #secMeet.is-loading .rp-grid { display: none; }
+    @media (min-width: 600px) { .mk-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } .rp-grid.is-meet-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+    @media (min-width: 900px) and (max-width: 1079px) { .rp-pair.has-meet .mk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rp-pair.has-meet .rp-grid.is-meet-2 { grid-template-columns: minmax(0, 1fr); } }
+
+    /* ── 많이 나온 말: 두 단 목록(번호, 낱말, 횟수). 두 단이 같은 줄을 쓴다 ── */
+    .kw-cloud { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 4), auto); grid-auto-flow: column; column-gap: var(--rp-pad); margin: 0; padding: 0; list-style: none; }
+    .kw-cloud li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; min-height: 36px; padding: 8px 0; box-shadow: inset 0 -1px 0 var(--line); }
+    .kw-cloud .kn { color: var(--ink-2); font-size: 12px; line-height: 20px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+    .kw-cloud .kw { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink); font-size: 15px; line-height: 20px; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+    .kw-cloud .kw i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+    .kw-cloud .kc { color: var(--ink-2); font-size: 13px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ww-h { margin: 16px 0 8px; color: var(--ink-2); font-size: 13px; line-height: 18px; font-weight: 700; }
+
+    /* ── 요일별 하루 평균: 일곱 막대(24px 까지), 가장 붐비는 요일만 강조와 값 ── */
+    .wd-bars { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 4px; height: 128px; }
+    .wd-bars::after { content: ""; position: absolute; left: 0; right: 0; bottom: 22px; height: 1px; background: var(--line); }
+    .wd { display: grid; grid-template-rows: 16px minmax(0, 1fr) 18px; row-gap: 4px; justify-items: center; min-width: 0; }
+    .wd em { color: var(--ink); font-style: normal; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .wd i { align-self: end; width: 100%; max-width: 24px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--viz-context); }
+    .wd.is-peak i { background: var(--viz-accent); }
+    .wd b { color: var(--ink-2); font-size: 12px; line-height: 18px; font-weight: 500; }
+    .wd.is-peak b { color: var(--ink); font-weight: 700; }
+    #wdCard .viz-read { margin-top: var(--rp-blk); }
 
     /* ── 내 카드 찾기 ── */
     .find-bar > label { display: block; margin: 0 0 8px; color: var(--brand); font-size: 13px; line-height: 18px; font-weight: 700; }
@@ -188,53 +262,6 @@
     .combo-list .combo-empty { min-height: 44px; color: var(--ink-2); font-size: 14px; font-weight: 500; cursor: default; }
     .combo-list .combo-empty:hover { background: none; }
     .nw { white-space: nowrap; }
-
-    /* ── 한눈에 보기: 카드 셋(가장 붐빈 주, 가장 붐비는 요일, 가장 많이 나온 이야기). 이름표, 큰 값, 작은 그림(장식, 뜻은 글이 진다), 근거 한 줄, 자세히.
-       폰(375 이상)은 그림을 오른쪽에, 768 이상은 값 아래에 두고 카드끼리 줄을 맞춘다(subgrid) ── */
-    .gl-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rp-gap); margin: 0; padding: 0; list-style: none; }
-    .gl-grid > li { display: grid; min-width: 0; }
-    .gl-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lb" "val" "viz" "sb" "mo"; row-gap: 4px; align-content: start; min-width: 0;
-      padding: var(--rp-pad); border: 1px solid var(--line); border-radius: var(--rp-r); background: var(--surface); color: var(--ink); text-decoration: none; }
-    .gl-lb { grid-area: lb; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--brand); font-size: 13px; line-height: 18px; font-weight: 700; word-break: keep-all; }
-    .gl-ic { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-soft); }
-    .gl-ic .ic { width: 14px; height: 14px; }
-    .gl-val { grid-area: val; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin-top: 4px; font-size: 22px; line-height: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; word-break: keep-all; }
-    .gl-val small { margin-left: 2px; font-size: 13px; line-height: 1; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
-    .gl-viz { grid-area: viz; position: relative; min-width: 0; height: 64px; margin: 8px 0 4px; }
-    .gl-sb { grid-area: sb; min-width: 0; color: var(--ink-2); font-size: 13px; line-height: 18px; font-weight: 500; word-break: keep-all; overflow-wrap: anywhere; }
-    .gl-mo { grid-area: mo; display: inline-flex; align-items: center; gap: 2px; margin-top: 8px; color: var(--brand); font-size: 13px; line-height: 18px; font-weight: 700; }
-    .gl-mo .ic { width: 14px; height: 14px; flex: none; }
-    .gl-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-    @media (hover: hover) and (pointer: fine) { .gl-card:hover { border-color: var(--brand); } .gl-card:hover .gl-mo { text-decoration: underline; text-underline-offset: 3px; } }
-    /* 작은 그림: 주마다 하루 평균 막대(가장 붐빈 주 강조), 요일 막대(월~일), 주제 막대 */
-    .gl-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 4px; height: 100%; }
-    .gl-week > span { display: grid; grid-template-rows: minmax(0, 1fr) 16px; row-gap: 2px; min-width: 0; }
-    .gl-week i { align-self: end; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--viz-context); }
-    .gl-week b { color: var(--ink-2); font-size: 12px; line-height: 16px; font-weight: 500; text-align: center; }
-    .gl-week .is-peak i { background: var(--viz-accent); }
-    .gl-week .is-peak b { color: var(--ink); font-weight: 700; }
-    .gl-topics { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; column-gap: 8px; row-gap: 2px; height: 100%; font-size: 12px; line-height: 14px; }
-    .gl-topics .tn { color: var(--ink-2); font-weight: 500; white-space: nowrap; }
-    .gl-topics .tb { align-self: center; height: 6px; border-radius: 3px; background: var(--viz-zero); overflow: hidden; }
-    .gl-topics .tb > span { display: block; height: 100%; min-width: 2px; border-radius: 3px; }
-    .gl-topics .tp { color: var(--ink); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .gl-bars { display: flex; align-items: flex-end; justify-content: center; gap: 1px; height: 100%; box-shadow: inset 0 -1px 0 var(--line); }
-    .gl-bars i { flex: 1 1 0; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--viz-context); }
-    .gl-bars i.is-peak { background: var(--viz-accent); }
-    .gl-bars.is-wide { gap: 4px; }
-    .gl-bars.is-wide i { max-width: 28px; border-radius: 3px 3px 0 0; }
-    @media (min-width: 375px) and (max-width: 767px) {
-      .gl-card { grid-template-columns: minmax(0, 1fr) 116px; grid-template-areas: "lb viz" "val viz" "sb viz" "mo viz"; column-gap: 16px; }
-      .gl-viz { align-self: center; height: 72px; margin: 0; }
-    }
-    @media (min-width: 768px) {
-      .gl-grid { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
-      .gl-grid > li { grid-row: span 5; grid-template-rows: subgrid; }
-      .gl-card { grid-row: 1 / -1; grid-template-rows: subgrid; align-content: stretch; }
-      .gl-viz { height: 72px; }
-      .gl-mo { align-self: end; }
-    }
-    @supports not (grid-template-rows: subgrid) { @media (min-width: 768px) { .gl-grid > li { grid-row: auto; } .gl-card { grid-row: auto; grid-template-rows: auto auto 88px auto 1fr; } } }
 
     /* ── 요일과 시간: 7줄 24칸(줄이 달력 요일이라 0시부터), 요일마다 그 시간의 평균. 한 색의 진하기(없음과 다섯 단계).
        '가장 붐비는' 칸은 따로 말하지 않는다(31차: 가장 붐비는 시간과 칸의 최댓값이 어긋나 보였다). 테두리는 읽기 줄이 말하는 칸 ── */
@@ -259,9 +286,6 @@
 
     /* ── 바로가기: 폰은 같은 폭 4칸, 고정하지 않음. 1080 이상만 고정 ── */
     .jump-bar { margin-top: 12px; background: var(--bg); }
-    #secGlance { margin-top: 24px; }
-    #secGlance:not([hidden]) + .titles-band { margin-top: var(--rp-sec-gap); }
-    @media (min-width: 768px) { #secGlance { margin-top: 32px; } }
     .jump-bar ul { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 8px; height: var(--rp-jump-h); margin: 0; padding: 4px 0; list-style: none; overflow: visible; }
     .jump-bar a { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; margin: 0; padding: 0 8px;
       border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
@@ -270,6 +294,8 @@
     .jump-bar a[aria-current="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
     .jump-bar a[aria-current="true"] .ic { color: #fff; }
     @media (max-width: 359px) { .jump-bar a .ic { display: none; } }
+    @media (max-width: 419px) { .jump-bar ul.is-many { gap: 6px; } .jump-bar ul.is-many a { gap: 3px; padding: 0 4px; } }
+    @media (max-width: 374px) { .jump-bar ul.is-many a .ic { display: none; } }
     @media (min-width: 768px) { .jump-bar ul { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max-content; } .jump-bar a { padding: 0 16px; } }
     @media (hover: hover) and (pointer: fine) { .jump-bar a:not([aria-current="true"]):hover { background: var(--brand-soft); } }
     @media (min-width: 1080px) {
@@ -330,12 +356,12 @@
     .tt-name { min-width: 0; color: var(--ink); font-size: 15px; line-height: 22px; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
     .tt-name .nm { display: block; }
     /* 시간대 칭호: 그 시간의 하늘빛(장식) */
-    .tt-ic[data-band="morning"] { background: #FFF1CC; }
-    .tt-ic[data-band="lunch"] { background: #FFF6D6; }
-    .tt-ic[data-band="afternoon"] { background: #FDEBD9; }
-    .tt-ic[data-band="evening"] { background: #F9DFD6; }
-    .tt-ic[data-band="night"] { background: #E1E4F4; }
-    .tt-ic[data-band="dawn"] { background: #E6E0F3; }
+    .tt-ic[data-band="morning"] { background: var(--sky-morning); }
+    .tt-ic[data-band="lunch"] { background: var(--sky-lunch); }
+    .tt-ic[data-band="afternoon"] { background: var(--sky-afternoon); }
+    .tt-ic[data-band="evening"] { background: var(--sky-evening); }
+    .tt-ic[data-band="night"] { background: var(--sky-night); }
+    .tt-ic[data-band="dawn"] { background: var(--sky-dawn); }
     .tt-ic[data-band="weekend"] { background: #E3F1EA; }
     @supports not (grid-template-rows: subgrid) { .tt-col, .tt-list { display: block; } .tt-row { min-height: 88px; } }
     @media (min-width: 768px) { .tt-row { grid-template-rows: none; grid-template-columns: 152px minmax(0, 1fr); column-gap: 12px; align-items: center; align-content: center; min-height: 48px; padding: 8px 0; } }
@@ -407,7 +433,8 @@
     @media (hover: hover) and (pointer: fine) { .rank-row:hover .rank-name { color: var(--brand); } }
     .rank-no { grid-row: 1; grid-column: 1; justify-self: center; display: grid; place-items: center; width: 22px; height: 22px;
       color: var(--ink-2); font-size: 13px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .rank-row.is-top .rank-no { border-radius: 50%; background: var(--brand-soft); color: var(--ink); }
+    .rank-row.is-top .rank-no { width: 24px; height: 24px; border-radius: 50%; background: var(--brand-soft); color: var(--ink); }
+    .rank-row.is-top .rank-bar { height: 8px; border-radius: 4px; }
     .rank-row.is-first .rank-no { background: var(--viz-accent); color: #fff; }
     .rank-name { grid-row: 1; grid-column: 2; min-width: 0; font-size: 15px; line-height: 22px; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
     .rank-val { grid-row: 1; grid-column: 3; font-size: 14px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -434,7 +461,7 @@
 
     /* ── 흐름: 주마다 많이 나온 말 ── */
     .ww-list { margin: 0; padding: 0; list-style: none; }
-    .ww-list li { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 8px 0; box-shadow: inset 0 1px 0 var(--line); }
+    .ww-list li { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 8px 0; box-shadow: inset 0 1px 0 var(--line); }
     .ww-list li:first-child { box-shadow: none; padding-top: 0; }
     .ww-list .wk { color: var(--ink-2); font-size: 13px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .ww-list .ws { color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 700; word-break: keep-all; }
@@ -551,7 +578,8 @@
     .recap-fit { display: grid; justify-items: center; height: calc(var(--card-h, 0px) * var(--fit, 1)); overflow: visible; }
     .recap-fit.is-free { height: auto; }
     .recap-scale { width: min(360px, 100%); transform: scale(var(--fit, 1)); transform-origin: top center; }
-    .recap-card { width: 100%; margin: 0 auto; padding: 24px 20px; border-radius: var(--r-lg); background: var(--brand); color: #fff; display: grid; gap: 14px; }
+    .recap-card { width: 100%; margin: 0 auto; padding: 24px 20px; border-radius: var(--r-lg); color: #fff; display: grid; gap: 14px;
+      background: radial-gradient(120% 70% at 100% 0%, rgba(150, 118, 214, 0.5), rgba(150, 118, 214, 0) 62%), linear-gradient(165deg, #55328f 0%, var(--brand) 48%, #3c2170 100%); }
     .recap-card .rc-brand { display: flex; justify-content: space-between; gap: 8px; color: var(--on-dark-muted); font-size: 12px; font-weight: 600; }
     .recap-card .rc-title { margin: 0; font-size: 22px; font-weight: 800; color: #fff; word-break: keep-all; overflow-wrap: anywhere; }
     .recap-card .rc-lb { margin-bottom: 4px; color: var(--on-dark-body); font-size: 13px; font-weight: 700; }
@@ -564,13 +592,16 @@
     .rc-bars i { flex: 1; min-height: 2px; border-radius: 2px 2px 0 0; background: rgba(255, 255, 255, 0.55); }
     .rc-bars i.is-peak { background: #fff; }
     .rc-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .rc-facts.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .rc-facts div { min-width: 0; padding: 10px; border-radius: var(--r-sm); background: rgba(255, 255, 255, 0.1); }
     .rc-facts span { display: block; color: var(--on-dark-body); font-size: 12px; }
     .rc-facts b { display: block; margin-top: 2px; font-size: 15px; font-weight: 800; }
     .rc-facts span, .rc-facts b { white-space: nowrap; }
     .rc-rows { display: grid; gap: 6px; }
     .rc-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); background: rgba(255, 255, 255, 0.08); font-size: 13px; }
-    .rc-row .ri { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--on-dark-glass); }
+    .rc-row .ri { display: none; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--on-dark-glass); }
+    .rc-row.no-image .ri { display: grid; }
+    .rc-row .ri-img { width: 40px; height: 40px; margin: -4px; flex: none; object-fit: contain; }
     .rc-row .ri .ic { width: 18px; height: 18px; color: #fff; }
     .rc-row b { display: block; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
     .rc-row .rt { display: block; color: var(--on-dark-body); font-size: 12px; }
@@ -608,8 +639,8 @@
       .bar-in, .fade-up, dialog.sheet[open], .tdetail-head img, .mcard-title img { animation: none !important; }
     }
     @media (forced-colors: active) {
-      .rp-card, .rp-strip, .medal-card, .tt-card, .rank-row, .rec-list li, .gl-card { border: 1px solid CanvasText; }
-      .cal .cd, .stack100 span, .rank-bar > span, .hm-c, .hm-legend i, .gl-week i, .gl-topics .tb, .gl-bars i { forced-color-adjust: none; }
+      .rp-card, .rp-strip, .medal-card, .tt-card, .rank-row, .rec-list li, .me-main { border: 1px solid CanvasText; }
+      .cal .cd, .stack100 span, .rank-bar > span, .hm-c, .hm-legend i, .wd i, .mw td, .kw i { forced-color-adjust: none; }
       dialog.sheet { border: 1px solid CanvasText; }
       .seg-chip[aria-pressed="true"], .seg-chip[aria-checked="true"], .jump-bar a[aria-current="true"], .combo-list li[aria-selected="true"] { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
       .seg-chip[aria-checked="true"] .ic, .jump-bar a[aria-current="true"] .ic { color: HighlightText; }
@@ -700,9 +731,9 @@
     </div>
 
     <div id="dashBody" hidden>
-      <!-- 첫 화면: 숫자 칸, 내 카드 찾기 -->
+      <!-- 첫 화면: 내 카드(이 기기에 기억한 이름이 있으면 카드, 없으면 찾기), 숫자 칸. 넓은 화면은 숫자 칸이 왼쪽 -->
       <div class="container rp-top">
-        <div id="heroTiles"></div>
+        <div class="me-card" id="meCard" hidden></div>
         <div class="find-bar" id="findBar">
           <label for="memberSearch">내 카드 찾기</label>
           <div class="combo">
@@ -712,21 +743,13 @@
           </div>
           <p class="sr-only" id="comboStatus" role="status" aria-live="polite"></p>
         </div>
+        <div id="heroTiles"></div>
       </div>
 
       <!-- 바로가기 -->
       <nav class="jump-bar" id="jumpBar" aria-label="바로 가기">
         <div class="container"><ul id="jumpList"></ul></div>
       </nav>
-
-      <!-- 한눈에 보기: 가장 붐빈 주, 가장 붐비는 요일, 가장 많이 나온 이야기(카드를 누르면 자세한 자리로). 폰 첫 화면의 바로가기를 밀어내지 않게 바로가기 아래 -->
-      <section class="container rp-sec" id="secGlance" aria-labelledby="glanceL glanceH" hidden>
-        <div class="rp-head">
-          <p class="rp-label" id="glanceL"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>한눈에</p>
-          <h2 id="glanceH">한눈에 보기</h2>
-        </div>
-        <ul class="gl-grid" id="glanceGrid"></ul>
-      </section>
 
       <!-- 칭호: 메달 6, 작은 칭호(시간대, 이야기) -->
       <section class="titles-band" id="secTitles" aria-labelledby="titlesL titlesH">
@@ -741,8 +764,8 @@
         </div>
       </section>
 
-      <!-- 순위와 흐름(넓은 화면은 나란히) -->
-      <div class="container rp-pair">
+      <!-- 순위, 모임, 흐름. 넓은 화면: 모임이 있으면 순위와 모임이 나란히이고 흐름은 그 아래 한 줄, 없으면 순위와 흐름이 나란히 -->
+      <div class="container rp-pair" id="pairWrap">
         <section class="rp-sec" id="secRank" aria-labelledby="rankL rankH">
           <div class="rp-head">
             <p class="rp-label" id="rankL"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>순위</p>
@@ -753,6 +776,34 @@
             <div class="lens" role="radiogroup" aria-label="순위 기준" id="lensChips"></div>
             <div id="rankBody"></div>
             <div class="rank-foot" id="rankFoot" hidden><button class="more-btn" type="button" id="rankToggle" aria-expanded="false"></button></div>
+          </div>
+        </section>
+
+        <!-- 모임: 소식의 모임 글 가운데 발행 기간 안의 것. 이름은 싣지 않는다(횟수, 참석 수, 종류, 가게, 요일과 시간) -->
+        <section class="rp-sec" id="secMeet" aria-labelledby="meetL meetH" hidden>
+          <div class="rp-head">
+            <p class="rp-label" id="meetL"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>모임</p>
+            <h2 id="meetH">모임</h2>
+            <p class="rp-sub" id="meetSub"></p>
+          </div>
+          <div class="skeleton meet-skel" aria-hidden="true"></div>
+          <div class="rp-grid">
+            <div class="rp-strip" id="meetStrip"></div>
+            <div class="rp-card" id="meetKindCard" hidden>
+              <h3 id="meetKindH">많이 한 모임</h3>
+              <ul class="mk-grid" id="meetKinds" aria-labelledby="meetKindH"></ul>
+            </div>
+            <div class="rp-grid is-meet-2">
+              <div class="rp-card" id="meetPlaceCard" hidden>
+                <h3 id="meetPlaceH">자주 간 곳</h3>
+                <ol class="mp-list" id="meetPlaces" aria-labelledby="meetPlaceH"></ol>
+              </div>
+              <div class="rp-card" id="meetWhenCard" hidden>
+                <h3>모인 요일과 시간</h3>
+                <div class="viz" id="meetWhen"></div>
+                <div class="card-foot"><p class="viz-read" id="meetWhenRead"></p></div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -773,7 +824,9 @@
               </div>
             </div>
             <div class="rp-card" id="weekCard" hidden>
-              <h3 id="weekWordsH">주마다 많이 나온 말</h3>
+              <h3 id="kwH">많이 나온 말</h3>
+              <ul class="kw-cloud" id="kwCloud" aria-labelledby="kwH" hidden></ul>
+              <h4 class="ww-h" id="weekWordsH">주마다</h4>
               <ul class="ww-list" id="weekWords" aria-labelledby="weekWordsH"></ul>
               <div class="rank-foot" id="weekMoreWrap" hidden><button class="more-btn" type="button" id="weekMore" aria-expanded="false">모두 보기</button></div>
             </div>
@@ -781,7 +834,7 @@
         </section>
       </div>
 
-      <!-- 평소: 24시간, 평일과 주말, 주제 비중 -->
+      <!-- 평소: 24시간, 요일별 하루 평균, 주제 비중, 요일과 시간 -->
       <section class="rp-sec" id="secRhythm" aria-labelledby="rhythmL rhythmH">
         <div class="container">
           <div class="rp-head">
@@ -799,7 +852,11 @@
               </div>
             </div>
             <div class="rp-grid" id="rhythmSide">
-              <div class="rp-strip is-2" id="weekdayStrip"></div>
+              <div class="rp-card" id="wdCard" hidden>
+                <h3>요일별 하루 평균</h3>
+                <div class="wd-bars" id="wdBars" aria-hidden="true"></div>
+                <p class="viz-read" id="wdRead"></p>
+              </div>
               <div class="rp-card" id="topicCard">
                 <h3>주제 비중</h3>
                 <div id="topicStack"></div>
@@ -956,13 +1013,6 @@
     (function (global) {
       "use strict";
 
-      function pad2(n) { return (n < 10 ? "0" : "") + n; }
-      function toDateStr(y, m, d) { return y + "-" + pad2(m) + "-" + pad2(d); }
-      function addDays(dateStr, n) {
-        var p = dateStr.split("-");
-        var dt = new Date(+p[0], +p[1] - 1, +p[2] + n);
-        return toDateStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
-      }
       function dayDiff(a, b) { // b - a (일)
         var pa = a.split("-"), pb = b.split("-");
         return Math.round((Date.UTC(+pb[0], +pb[1] - 1, +pb[2]) - Date.UTC(+pa[0], +pa[1] - 1, +pa[2])) / 86400000);
@@ -978,30 +1028,7 @@
         return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
       }
 
-      /* 기간 프리셋 — 기준일은 range.to (schema: "기준일은 range.to") */
-      function presetRange(data, key) {
-        var to = data.range.to, from = data.range.from;
-        if (key === "today") return { from: to, to: to };
-        if (key === "week") { // 기준일이 속한 주 (월요일 시작)
-          var monday = addDays(to, -weekdayOf(to));
-          return { from: monday < from ? from : monday, to: to };
-        }
-        if (key === "month") {
-          var first = to.slice(0, 8) + "01";
-          return { from: first < from ? from : first, to: to };
-        }
-        return { from: from, to: to }; // all
-      }
 
-      /* 기간 → days[] 인덱스 슬라이스 (범위 밖은 잘라냄, 겹침 없으면 null) */
-      function sliceIdx(data, from, to) {
-        var n = (data.days || []).length;
-        if (!n) return null;
-        var i0 = Math.max(0, dayDiff(data.range.from, from));
-        var i1 = Math.min(n - 1, dayDiff(data.range.from, to));
-        if (i1 < i0) return null;
-        return { i0: i0, i1: i1, len: i1 - i0 + 1, from: data.days[i0].d, to: data.days[i1].d };
-      }
 
       /* 기간 KPI: 총 채팅/활동 멤버/1인 평균/일 평균 — days·members.daily 슬라이스 합산 */
       function memberSums(data, s) {
@@ -1027,56 +1054,9 @@
         };
       }
 
-      /* 직전 동일 길이 기간 (이번 주 ↔ 지난주). 데이터가 모자라면 있는 만큼(partial) */
-      function prevWindow(data, s) {
-        var pi1 = s.i0 - 1;
-        if (pi1 < 0) return null;
-        var pi0 = s.i0 - s.len;
-        var partial = pi0 < 0;
-        if (partial) pi0 = 0;
-        return { i0: pi0, i1: pi1, len: pi1 - pi0 + 1, partial: partial, from: data.days[pi0].d, to: data.days[pi1].d };
-      }
 
-      /* 전 기간 대비 증감률(%): 동일 길이면 총합 비교, partial 이면 일평균 비교 */
-      function deltaPct(data, s, prev) {
-        if (!prev) return null;
-        var cur = periodKPI(data, s), pv = periodKPI(data, prev);
-        if (!prev.partial) {
-          if (pv.total <= 0) return null;
-          return { pct: Math.round(((cur.total - pv.total) / pv.total) * 100), basis: "total", prevTotal: pv.total };
-        }
-        if (pv.avgPerDay <= 0) return null;
-        return { pct: Math.round(((cur.avgPerDay - pv.avgPerDay) / pv.avgPerDay) * 100), basis: "avg", prevTotal: pv.total };
-      }
 
-      /* 신규 멤버(첫 메시지 기준 — 입장 기록이 없는 자료에서만 쓴다): firstDate 가 기간 안이고,
-         자료 첫 7일 안에 처음 말한 사람은 '원래 있던 멤버'로 본다(첫날 말하지 않았을 뿐인 사람을 새 멤버로 세지 않게) */
-      function newMemberIdx(data, s) {
-        var from = data.days[s.i0].d, to = data.days[s.i1].d;
-        var p = String(data.range.from || "").split("-");
-        var grace = p.length === 3 ? new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 7)).toISOString().slice(0, 10) : "";
-        var out = [];
-        (data.members || []).forEach(function (m, i) {
-          if (m.firstDate && m.firstDate >= from && m.firstDate <= to && m.firstDate >= grace) out.push(i);
-        });
-        return out;
-      }
-      /* 자료에 입장 기록이 한 번이라도 있는지 — 있으면 신규 멤버는 입장 기록으로 센다(발행 화면의 '새 멤버'와 같은 기준) */
-      function hasJoinData(data) {
-        return (data.days || []).some(function (d) { return (Number(d.joins) || 0) > 0; });
-      }
 
-      /* 복귀 멤버: 이번 기간 활동 > 0, 직전 기간 활동 0, firstDate 가 직전 기간 이전 */
-      function returningIdx(data, s, prev) {
-        if (!prev) return [];
-        var cur = memberSums(data, s), pv = memberSums(data, prev);
-        var prevFrom = data.days[prev.i0].d;
-        var out = [];
-        (data.members || []).forEach(function (m, i) {
-          if (cur[i] > 0 && pv[i] === 0 && m.firstDate && m.firstDate < prevFrom) out.push(i);
-        });
-        return out;
-      }
 
       /* 기간 내 시간대 분포: days[].byHour 합산 (heatmap 재계산의 근간) */
       function hourlyOf(data, s) {
@@ -1106,27 +1086,7 @@
         arr.forEach(function (v, i) { if (v > arr[bi]) bi = i; });
         return { i: bi, v: arr[bi] };
       }
-      function quietOf(arr) { // 최소 (동률이면 앞 인덱스)
-        var bi = 0;
-        arr.forEach(function (v, i) { if (v < arr[bi]) bi = i; });
-        return { i: bi, v: arr[bi] };
-      }
 
-      /* 주 단위 시계열 (월요일 경계) — 전체 기간 기준 */
-      function weeklySeries(data) {
-        var out = [], n = data.days.length;
-        var i = 0;
-        while (i < n) {
-          var start = i;
-          var wd = weekdayOf(data.days[i].d);
-          var end = Math.min(n - 1, i + (6 - wd));
-          var total = 0;
-          for (var k = start; k <= end; k++) total += data.days[k].c;
-          out.push({ i0: start, i1: end, from: data.days[start].d, to: data.days[end].d, total: total, days: end - start + 1 });
-          i = end + 1;
-        }
-        return out;
-      }
 
       /* 상승 랭킹: (이번 기간 − 직전 기간) 상위.
          직전 기간이 partial(더 짧음)이면 직전 합을 이번 길이에 맞춰 환산해 비교(공정) */
@@ -1149,22 +1109,6 @@
 
       /* 시간대 유형: hours 분포 최빈 구간 — 새벽 0~5 / 아침 6~10 / 점심 11~14 / 저녁 17~21.
          전체 메시지 30개 미만이면 판정 보류(null). */
-      var TIME_BUCKETS = [
-        { key: "dawn", label: "새벽형", icon: "moon", a: 0, b: 5 },
-        { key: "morning", label: "아침형", icon: "sunrise", a: 6, b: 10 },
-        { key: "lunch", label: "점심형", icon: "sun", a: 11, b: 14 },
-        { key: "evening", label: "저녁형", icon: "sunset", a: 17, b: 21 }
-      ];
-      function timeType(member) {
-        if (!member || (member.count || 0) < 30 || !member.hours) return null;
-        var best = null;
-        TIME_BUCKETS.forEach(function (bk) {
-          var sum = 0;
-          for (var h = bk.a; h <= bk.b; h++) sum += member.hours[h] || 0;
-          if (!best || sum > best.sum) best = { key: bk.key, label: bk.label, icon: bk.icon, sum: sum };
-        });
-        return best && best.sum > 0 ? best : null;
-      }
 
       /* 대화 집중도: 기간 내 활동 멤버들의 메시지 수 지니계수 → 라벨 */
       function gini(values) {
@@ -1185,102 +1129,10 @@
          ratio 1.0(방의 평소 수준) → 게이지 50 / 온도 36.5℃.
          · baseline 을 '전체 하루 평균'(0인 날 포함)으로 잡아, 조용한 날이 많은 방에서도
            중앙값 0으로 인한 폭주(항상 44.5℃) 없이 방의 자기 기준과 비교되게 한다. */
-      function temperature(data, s) {
-        var allDays = (data.days || []).map(function (d) { return d.c; });
-        var sum = 0; allDays.forEach(function (c) { sum += c; });
-        var baseline = allDays.length ? sum / allDays.length : 0;
-        var kpi = periodKPI(data, s);
-        var ratio = baseline > 0 ? kpi.avgPerDay / baseline : 1;
-        var gauge = Math.max(0, Math.min(100, Math.round(ratio * 50)));
-        var temp = Math.round((36.5 + (ratio - 1) * 8) * 10) / 10;
-        temp = Math.max(30, Math.min(45, temp));
-        return { ratio: Math.round(ratio * 10000) / 10000, gauge: gauge, temp: temp, baseline: Math.round(baseline * 10) / 10, avg: kpi.avgPerDay };
-      }
 
-      /* 질문 대비 답변 비율: Σa / Σq (전체 기간 필드) */
-      function qaRatio(data) {
-        var q = 0, a = 0;
-        (data.members || []).forEach(function (m) { q += m.q || 0; a += m.a || 0; });
-        return { q: q, a: a, ratio: q > 0 ? Math.round((a / q) * 10) / 10 : null };
-      }
 
-      /* 분위기 메이커 후보: emoticon + photo + video + 짧은 리액션(a) 종합 상위 */
-      function moodMakers(data) {
-        return (data.members || []).map(function (m, i) {
-          var md = m.media || {};
-          return { idx: i, name: m.name, score: (md.emoticon || 0) + (md.photo || 0) + (md.video || 0) + (m.a || 0) };
-        }).sort(function (a, b) { return b.score - a.score; });
-      }
 
-      /* 랭킹: 기준별 정렬 리스트 [{idx,name,value,extra}] */
-      function rankBy(data, s, prev, metric) {
-        var M = data.members || [];
-        var sums = memberSums(data, s);
-        var list = [];
-        if (metric === "rise") {
-          var r = risers(data, s, prev);
-          if (!r) return null;
-          list = r.filter(function (x) { return x.cur > 0 || x.prev > 0; })
-            .map(function (x) { return { idx: x.idx, name: x.name, value: x.delta, extra: x.prevAdj + "에서 " + x.cur }; });
-        } else if (metric === "steady") {
-          M.forEach(function (m, i) {
-            if (sums[i] <= 0) return;
-            list.push({ idx: i, name: m.name, value: activeDaysOf(data, i, s), extra: "연속 " + (m.streak || 0) + "일" });
-          });
-          list.sort(function (a, b) { return b.value - a.value || sums[b.idx] - sums[a.idx]; });
-        } else if (metric === "question") {
-          M.forEach(function (m, i) { if ((m.q || 0) > 0) list.push({ idx: i, name: m.name, value: m.q, extra: null }); });
-          list.sort(function (a, b) { return b.value - a.value; });
-        } else if (metric === "reaction") {
-          M.forEach(function (m, i) { if ((m.a || 0) > 0) list.push({ idx: i, name: m.name, value: m.a, extra: null }); });
-          list.sort(function (a, b) { return b.value - a.value; });
-        } else { // total
-          var totalAll = 0;
-          sums.forEach(function (v) { totalAll += v; });
-          M.forEach(function (m, i) {
-            if (sums[i] <= 0) return;
-            list.push({ idx: i, name: m.name, value: sums[i], extra: totalAll ? ((sums[i] / totalAll) * 100).toFixed(1) + "%" : null });
-          });
-          list.sort(function (a, b) { return b.value - a.value; });
-        }
-        return list;
-      }
 
-      /* 배지 — 최소 표본 미달 시 제외 (스키마 배지 목록 그대로) */
-      function badges(data, s, prev) {
-        var M = data.members || [];
-        var out = [];
-        if (!M.length) return out;
-        var sums = memberSums(data, s);
-        function top(fn, min) {
-          var bi = -1, bv = -1;
-          M.forEach(function (m, i) {
-            var v = fn(m, i) || 0;
-            if (v > bv) { bv = v; bi = i; }
-          });
-          return bi >= 0 && bv >= min ? { idx: bi, name: M[bi].name, v: bv } : null;
-        }
-        var sumH = function (m, a, b) {
-          var t = 0;
-          for (var h = a; h <= b; h++) t += (m.hours || [])[h] || 0;
-          return t;
-        };
-        var t;
-        if ((t = top(function (m, i) { return sums[i]; }, 20))) out.push({ icon: "trophy", title: "활약왕", idx: t.idx, name: t.name, desc: "이 기간 " + t.v.toLocaleString("ko-KR") + "마디" });
-        var rs = risers(data, s, prev);
-        if (rs && rs.length && rs[0].delta >= 10) out.push({ icon: "trendUp", title: "성장왕", idx: rs[0].idx, name: rs[0].name, desc: "직전 기간보다 +" + rs[0].delta.toLocaleString("ko-KR") });
-        if ((t = top(function (m) { return sumH(m, 0, 5); }, 30))) out.push({ icon: "moon", title: "새벽반", idx: t.idx, name: t.name, desc: "새벽 0~5시 " + t.v.toLocaleString("ko-KR") + "마디" });
-        if ((t = top(function (m) { return sumH(m, 6, 10); }, 30))) out.push({ icon: "sunrise", title: "아침반", idx: t.idx, name: t.name, desc: "아침 6~10시 " + t.v.toLocaleString("ko-KR") + "마디" });
-        if ((t = top(function (m) { return sumH(m, 17, 21); }, 30))) out.push({ icon: "sunset", title: "저녁반", idx: t.idx, name: t.name, desc: "저녁 17~21시 " + t.v.toLocaleString("ko-KR") + "마디" });
-        if ((t = top(function (m) { return (m.kw || {})["나들이"]; }, 10))) out.push({ icon: "walk", title: "나들이 대장", idx: t.idx, name: t.name, desc: "나들이 이야기 " + t.v.toLocaleString("ko-KR") + "번" });
-        if ((t = top(function (m) { return (m.kw || {})["맛집"]; }, 10))) out.push({ icon: "utensils", title: "맛집 탐험가", idx: t.idx, name: t.name, desc: "맛집 이야기 " + t.v.toLocaleString("ko-KR") + "번" });
-        if ((t = top(function (m) { return (m.kw || {})["벙"]; }, 10))) out.push({ icon: "glass", title: "벙 지킴이", idx: t.idx, name: t.name, desc: "벙 이야기 " + t.v.toLocaleString("ko-KR") + "번" });
-        if ((t = top(function (m) { return m.streak; }, 5))) out.push({ icon: "flame", title: "꾸준함", idx: t.idx, name: t.name, desc: t.v.toLocaleString("ko-KR") + "일 연속 활동" });
-        if ((t = top(function (m) { return m.welcome; }, 2))) out.push({ icon: "sparkle", title: "환영요정", idx: t.idx, name: t.name, desc: "새 멤버 환영 " + t.v.toLocaleString("ko-KR") + "번" });
-        if ((t = top(function (m) { return ((m.media || {}).link || 0) + ((m.kw || {})["정보"] || 0); }, 10))) out.push({ icon: "link", title: "정보공유왕", idx: t.idx, name: t.name, desc: "링크와 정보 " + t.v.toLocaleString("ko-KR") + "건" });
-        if ((t = top(function (m) { return m.a; }, 30))) out.push({ icon: "bolt", title: "리액션왕", idx: t.idx, name: t.name, desc: "답변과 리액션 " + t.v.toLocaleString("ko-KR") + "번" });
-        return out;
-      }
 
       /* ═══ 30차: 이야기형 화면의 계산 ═══
          하루는 6시에 시작해 다음 날 5시에 끝나는 것으로 본다(밤 수다가 한 덩어리로 보이게).
@@ -1336,22 +1188,6 @@
         if (F < 1) F = n;
         return { i0: 0, i1: F - 1, len: F, from: data.days[0].d, to: data.days[F - 1].d };
       }
-      /* 선택 기간과 온전한 날의 겹침(평균과 활동일은 이것으로) */
-      function fullPart(data, s) {
-        var f = fullSlice(data);
-        if (!f || !s) return null;
-        var i1 = Math.min(s.i1, f.i1);
-        if (i1 < s.i0) return null;
-        return { i0: s.i0, i1: i1, len: i1 - s.i0 + 1, from: data.days[s.i0].d, to: data.days[i1].d };
-      }
-      /* 최근 7일, 최근 30일: 끝은 마지막 온전한 날 */
-      function rollingRange(data, key) {
-        var f = fullSlice(data);
-        if (!f || key === "all") return { from: data.range.from, to: data.range.to };
-        var len = key === "last30" ? 30 : 7;
-        var i0 = Math.max(0, f.i1 - len + 1);
-        return { from: data.days[i0].d, to: data.days[f.i1].d };
-      }
       function hourlyAvg(data, s) {
         var h = hourlyOf(data, s), len = s ? s.len : 1;
         return h.map(function (v) { return v / (len || 1); });
@@ -1360,18 +1196,6 @@
         var sum = [0, 0, 0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0, 0, 0];
         for (var i = s.i0; i <= s.i1; i++) { var w = weekdayOf(data.days[i].d); sum[w] += data.days[i].c; n[w] += 1; }
         return { avg: sum.map(function (v, w) { return n[w] ? v / n[w] : 0; }), n: n, sum: sum };
-      }
-      /* 요일 x 시간 하루 평균. 열은 HOUR_ORDER 순서, bin 3이면 세 시간씩 묶어 8열 */
-      function heatAvg(data, s, bin) {
-        var g = heatmapOf(data, s), n = weekdayAvg(data, s).n;
-        bin = bin || 1;
-        var cols = [];
-        for (var c = 0; c < 24 / bin; c++) cols.push(HOUR_ORDER.slice(c * bin, c * bin + bin));
-        return {
-          cols: cols,
-          n: n,
-          grid: g.map(function (row, w) { return cols.map(function (hs) { var t = 0; hs.forEach(function (h) { t += row[h] || 0; }); return n[w] ? t / n[w] : 0; }); })
-        };
       }
       function dailyActive(data, s, vis) {
         var out = [];
@@ -1690,43 +1514,6 @@
         { key: "welcome", label: "환영형", icon: "users", val: function (m) { return (m.welcome || 0) / m.count; }, ok: function (m) { return (m.welcome || 0) >= 3; } },
         { key: "link", label: "링크형", icon: "link", val: function (m) { return ((m.media || {}).link || 0) / m.count; }, ok: function (m) { return ((m.media || {}).link || 0) >= 5; } }
       ];
-      function memberTypes(data) {
-        var M = data.members || [], vis = visibleIdx(data);
-        var elig = vis.filter(function (i) { return (M[i].count || 0) >= 50 && M[i].hours; });
-        var out = { byIdx: {}, n: elig.length, time: [], topic: [], habit: [] };
-        if (!elig.length) return out;
-        var legacy = !!data.legacy || !M[elig[0]].daily;
-        var f = legacy ? null : fullSlice(data), F = f ? f.len : 0;
-        var room = roomStats(data, vis, F);
-        var rshare = BANDS6.map(function (b) { return room.hSum ? bandSum(room.h, b) / room.hSum : 0; });
-        var pct = function (vals, v) { var lo = 0; vals.forEach(function (x) { if (x < v) lo += 1; }); return vals.length > 1 ? lo / (vals.length - 1) : 0; };
-        var topicVals = TOPIC_TAGS.map(function (t) { return elig.map(function (i) { return ((M[i].kw || {})[t[0]] || 0) / M[i].count; }); });
-        var habitVals = HABIT_TAGS.map(function (h) { return elig.map(function (i) { return h.val(M[i]); }); });
-        var groups = { time: {}, topic: {}, habit: {} };
-        function put(g, key, label, icon, i) { if (!groups[g][key]) groups[g][key] = { key: key, label: label, icon: icon, members: [] }; groups[g][key].members.push(i); }
-        elig.forEach(function (i, ix) {
-          var m = M[i], hs = sumArr(m.hours), bi = -1, bl = 0;
-          BANDS6.forEach(function (b, k) { var l = hs && rshare[k] ? (bandSum(m.hours, b) / hs) / rshare[k] : 0; if (l > bl) { bl = l; bi = k; } });
-          var time = bl >= 1.2 ? { key: BANDS6[bi].key, label: BANDS6[bi].label + "형", icon: BANDS6[bi].icon, band: bi } : { key: "all", label: "종일형", icon: "clock", band: -1 };
-          var topic = null, tp = 0;
-          if (!legacy && m.kw) TOPIC_TAGS.forEach(function (t, k) { var p = pct(topicVals[k], topicVals[k][ix]); if ((m.kw[t[0]] || 0) >= 5 && p >= 0.8 && p > tp) { tp = p; topic = { key: t[0], label: t[1], icon: t[2] }; } });
-          var habit = null, hp = 0;
-          HABIT_TAGS.forEach(function (h, k) { if (legacy && (h.key === "welcome" || h.key === "long" || h.key === "short")) return; var p = pct(habitVals[k], habitVals[k][ix]); if (h.ok(m) && p >= 0.8 && p > hp) { hp = p; habit = { key: h.key, label: h.label, icon: h.icon }; } });
-          var weekend = false;
-          if (!legacy && room.wkShare > 0) { var w = 0, fs = 0; for (var k2 = 0; k2 < F; k2++) { fs += m.daily[k2] || 0; if (room.wkIdx.indexOf(k2) >= 0) w += m.daily[k2] || 0; } weekend = w >= 20 && fs > 0 && w / fs >= 1.5 * room.wkShare; }
-          out.byIdx[i] = { time: time, topic: topic, habit: habit, weekend: weekend };
-          put("time", time.key, time.label, time.icon, i);
-          if (topic) put("topic", topic.key, topic.label, topic.icon, i);
-          if (habit) put("habit", habit.key, habit.label, habit.icon, i);
-        });
-        var byName = function (a, b) { return koCmp(M[a].name, M[b].name); };
-        var order = { time: BANDS6.map(function (b) { return b.key; }).concat(["all"]), topic: TOPIC_TAGS.map(function (t) { return t[0]; }), habit: HABIT_TAGS.map(function (h) { return h.key; }) };
-        ["time", "topic", "habit"].forEach(function (g) {
-          out[g] = order[g].map(function (k) { return groups[g][k]; }).filter(Boolean);
-          out[g].forEach(function (row) { row.members.sort(byName); });
-        });
-        return out;
-      }
 
       /* 순위 렌즈: 메시지, 함께한 날, 늘어난. 같은 값은 같은 순위, 같은 순위 안은 가나다순 */
       function lensRank(data, s, sFull, lens, prev) {
@@ -1751,23 +1538,15 @@
 
       global.ReportMetrics = {
         HOUR_ORDER: HOUR_ORDER, BANDS6: BANDS6, TOPICS: TOPICS, TITLE_DEFS: TITLE_DEFS, KW_STOP: KW_STOP,
-        isBot: isBot, visibleIdx: visibleIdx, partialInfo: partialInfo, fullSlice: fullSlice, fullPart: fullPart,
-        rollingRange: rollingRange, bandSum: bandSum, hourlyAvg: hourlyAvg, weekdayAvg: weekdayAvg, heatAvg: heatAvg,
-        dailyActive: dailyActive, longestRun: longestRun, bestDay: bestDay, movingAvg: movingAvg, topicTotals: topicTotals,
+        isBot: isBot, visibleIdx: visibleIdx, partialInfo: partialInfo, fullSlice: fullSlice, bandSum: bandSum, hourlyAvg: hourlyAvg, weekdayAvg: weekdayAvg, dailyActive: dailyActive, longestRun: longestRun, bestDay: bestDay, movingAvg: movingAvg, topicTotals: topicTotals,
         cleanKeywords: cleanKeywords, cleanWeekly: cleanWeekly, pubShort: pubShort, fmtAxis: fmtAxis, roomStats: roomStats,
-        titlesV3: titlesV3, memberTypes: memberTypes, lensRank: lensRank, kstDate: kstDate,
+        titlesV3: titlesV3, lensRank: lensRank, kstDate: kstDate,
         shortOf: shortOf, compareIssues: compareIssues, firstDay: firstDay, nickHeads: nickHeads, roundShares: roundShares,
-        pad2: pad2, addDays: addDays, dayDiff: dayDiff, weekdayOf: weekdayOf, medianOf: medianOf,
-        presetRange: presetRange, sliceIdx: sliceIdx,
+        dayDiff: dayDiff, weekdayOf: weekdayOf, medianOf: medianOf,
         periodKPI: periodKPI, memberSums: memberSums,
-        prevWindow: prevWindow, deltaPct: deltaPct,
-        newMemberIdx: newMemberIdx, hasJoinData: hasJoinData, returningIdx: returningIdx,
         hourlyOf: hourlyOf, weekdayTotals: weekdayTotals, heatmapOf: heatmapOf,
-        peakOf: peakOf, quietOf: quietOf,
-        weeklySeries: weeklySeries, risers: risers, activeDaysOf: activeDaysOf,
-        timeType: timeType, TIME_BUCKETS: TIME_BUCKETS,
-        gini: gini, concentration: concentration, temperature: temperature,
-        qaRatio: qaRatio, moodMakers: moodMakers, rankBy: rankBy, badges: badges
+        peakOf: peakOf, risers: risers, activeDaysOf: activeDaysOf,
+        gini: gini, concentration: concentration
       };
     })(typeof window !== "undefined" ? window : globalThis);
   </script>
@@ -2303,7 +2082,8 @@
           let area = `M${xc(0).toFixed(1)},${base}`;
           for (let k = 0; k <= last; k++) area += `L${xc(k).toFixed(1)},${yA(days[k].c).toFixed(1)}`;
           area += `L${xc(last).toFixed(1)},${base}Z`;
-          marks += `<path d="${area}" style="fill:var(--viz-accent)" fill-opacity="0.1"/>`;
+          marks += `<defs><linearGradient id="flowWash" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--viz-accent)" stop-opacity="0.22"/><stop offset="1" style="stop-color:var(--viz-accent)" stop-opacity="0.03"/></linearGradient></defs>`;
+          marks += `<path d="${area}" fill="url(#flowWash)"/>`;
           if (f.F >= 7) {
             const ma = RM.movingAvg(days.slice(0, f.F).map((d) => d.c), 7);
             const pts = []; for (let k = 6; k < ma.length; k++) pts.push(xc(k).toFixed(1) + "," + yA(ma[k]).toFixed(1));
@@ -2367,8 +2147,12 @@
       function renderWeekWords() {
         const st = state.data, card = $("weekCard");
         const weekly = RM.cleanWeekly(st.weeklyKeywords, state.vis.map(nameOf)).filter((w) => w.top.length);
-        if (!weekly.length) { card.hidden = true; return; }
-        card.hidden = false;
+        const hasKw = renderKw();
+        card.hidden = !hasKw && !weekly.length;
+        $("weekWords").hidden = !weekly.length;
+        $("kwH").textContent = hasKw ? "많이 나온 말" : "주마다 많이 나온 말";
+        $("weekWordsH").hidden = !hasKw || !weekly.length;   // 낱말 목록이 없으면 카드 제목이 '주마다 많이 나온 말' 이라 작은 제목은 뺀다
+        if (!weekly.length) { $("weekWords").innerHTML = ""; $("weekMoreWrap").hidden = true; return; }
         const list = state.weekOpen ? weekly : weekly.slice(-6);
         $("weekWords").innerHTML = list.map((w) => `<li><span class="wk">${esc(String(w.week).replace(/\//g, "."))}</span><span class="ws">${esc(w.top.join(", "))}</span></li>`).join("");
         $("weekMoreWrap").hidden = weekly.length <= 6;
@@ -2376,7 +2160,7 @@
         $("weekMore").setAttribute("aria-expanded", String(state.weekOpen));
       }
 
-      /* ═══════════ 평소: 24시간(6시 시작), 평일과 주말, 주제 비중 ═══════════ */
+      /* ═══════════ 평소: 24시간(6시 시작), 요일별 하루 평균, 주제 비중 ═══════════ */
       function hourText(h) {
         const r = state.rhythm;
         return { date: `${h}시`, val: `하루 평균 ${nf(r.h24[h])}건`, extra: `전체의 ${pct(r.h24[h], r.total)}` };
@@ -2426,15 +2210,11 @@
         const wkN = wa.n.slice(0, 5).reduce((a, b) => a + b, 0), weN = wa.n[5] + wa.n[6];
         const wkAvg = wkN ? wa.avg.slice(0, 5).reduce((a, v, w) => a + v * wa.n[w], 0) / wkN : 0;
         const weAvg = weN ? (wa.avg[5] * wa.n[5] + wa.avg[6] * wa.n[6]) / weN : 0;
-        const ws = $("weekdayStrip");
-        if (wkN >= 3 && weN >= 2 && (wkAvg > 0 || weAvg > 0)) {
-          fillStrip(ws, [{ tl: "평일 하루", tv: tvHTML(wkAvg, "건"), ts: "월~금 평균" }, { tl: "주말 하루", tv: tvHTML(weAvg, "건"), ts: "토, 일 평균" }]);
-          ws.hidden = false;
-        } else { ws.hidden = true; ws.innerHTML = ""; }
+        safe("weekdays", () => renderWeekdays(wkN >= 3 && weN >= 2 && (wkAvg > 0 || weAvg > 0) ? { wk: wkAvg, we: weAvg } : null));
         renderTopic();
         renderHeat();
         const side = $("rhythmSide");
-        side.hidden = ws.hidden && $("topicCard").hidden;
+        side.hidden = $("wdCard").hidden && $("topicCard").hidden;
         sec.hidden = (!total && side.hidden) || (!state.legacy && !state.full.len);
         if (!total && !side.hidden) { $("rhythmH").textContent = "평소"; $("rhythmSub").textContent = ""; }
       }
@@ -2447,20 +2227,24 @@
         const ax = niceAxis(Math.max(...r.h24, 1), 4);
         const tickW = Math.max(...Array.from({ length: ax.ticks + 1 }, (_, g) => textW(RM.fmtAxis(ax.step * g))));
         const L = Math.max(44, Math.ceil(tickW) + 8), R = 4, TOP = 24, PH = MB ? 150 : 180, XL = 20, BAND = 40;
-        const H = TOP + PH + XL + BAND + 4;
+        const H = TOP + PH + XL + BAND + 6;
         const pw = W - L - R, slot = pw / 24;
         const y = (v) => TOP + PH - (v / ax.ymax) * PH;
         const order = RM.HOUR_ORDER;
         let g = "";
+        // 구간 판: 그 시간의 하늘빛(작은 칭호의 시간대 아이콘과 같은 색). 구간의 막대, 시간 눈금, 이름과 비중이 한 판에 담긴다(장식이고 뜻은 글이 진다)
+        let px0 = L;
+        RM.BANDS6.forEach((b) => {
+          const bwid = slot * b.hours.length;
+          g += `<rect x="${(px0 + 1).toFixed(1)}" y="${TOP - 10}" width="${(bwid - 2).toFixed(1)}" height="${H - TOP + 8}" rx="8" style="fill:var(--sky-${b.key})"/>`;
+          px0 += bwid;
+        });
         for (let t = 0; t <= ax.ticks; t++) {
           const v = ax.step * t, yy = y(v);
-          g += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" style="stroke:var(--line)"/>`;
+          g += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" style="stroke:var(--viz-grid)"/>`;
           g += `<text x="${L - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" font-size="12" style="fill:var(--ink-2)">${RM.fmtAxis(v)}</text>`;
         }
-        // 구간 경계
-        let pos = 0;
-        RM.BANDS6.forEach((b, k) => { pos += b.hours.length; if (k < 5) { const x = L + slot * pos; g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${TOP}" y2="${TOP + PH}" style="stroke:var(--line)"/>`; } });
-        const bw = Math.max(2, slot - (MB ? 2 : 3));
+        const bw = Math.max(2, Math.min(24, slot - (MB ? 3 : 5)));
         let bars = "", hits = "";
         order.forEach((h, k) => {
           const v = r.h24[h], bh = Math.max(v > 0 ? 2 : 0, (v / ax.ymax) * PH), x = L + slot * k + (slot - bw) / 2;
@@ -2479,7 +2263,6 @@
         const by = TOP + PH + XL;
         RM.BANDS6.forEach((b, k) => {
           const bwid = slot * b.hours.length;
-          strip += `<rect x="${(sx + 1).toFixed(1)}" y="${by}" width="${(bwid - 2).toFixed(1)}" height="${BAND}" rx="4" style="fill:var(--viz-band)"/>`;
           const cx = sx + bwid / 2, p = r.shares[k] + "%";
           if (textW(b.label, "600 12px Pretendard, sans-serif") + 8 <= bwid) {
             strip += `<text x="${cx.toFixed(1)}" y="${by + 16}" text-anchor="middle" font-size="12" font-weight="600" style="fill:var(--ink)">${b.label}</text>`;
@@ -2621,89 +2404,191 @@
         fig.onblur = () => hideTip(0, "heat");
       }
 
-      /* ═══════════ 한눈에 보기: 가장 붐빈 주, 가장 붐비는 요일, 가장 많이 나온 이야기 ═══════════
-         발행 기간 전체로 센 것만, 좋은 쪽만(REPORT_PLAN K3, K5: 최근 며칠과의 비교, 줄어듦, 집중도, 입장 수는 싣지 않는다).
-         카드마다 이름표, 값, 작은 그림(장식이라 읽기 프로그램에는 숨기고 뜻은 글이 진다), 근거 한 줄, 자세한 자리로 가는 길 */
-      /* 작은 막대: 높이는 가장 큰 값 대비, 강조 하나(hi) */
-      function barsHTML(vals, hi, cls) {
-        const mx = Math.max(...vals, 1);
-        return `<div class="gl-bars${cls ? " " + cls : ""}">${vals.map((v, k) => `<i${k === hi ? ' class="is-peak"' : ""} style="height:${Math.max(3, (v / mx) * 100).toFixed(1)}%"></i>`).join("")}</div>`;
-      }
-      /* 가장 붐빈 주: 온전한 날을 월요일부터 주로 묶어, 7일이 다 찬 주(둘 이상일 때) 가운데 메시지가 가장 많은 주.
-         그림은 7일이 다 찬 주마다 하루 평균(강조 막대가 늘 가장 높게. 26주까지, 가장 붐빈 주가 들어가게) */
-      function glanceFlow() {
-        const days = state.data.days, F = state.legacy ? days.length : state.full.len, weeks = [];
-        for (let k = 0; k < F; k++) {
-          let w = weeks[weeks.length - 1];
-          if (!w || RM.weekdayOf(days[k].d) === 0) weeks.push((w = { i0: k, i1: k, t: 0, n: 0 }));
-          w.i1 = k; w.t += Number(days[k].c) || 0; w.n += 1;
-        }
-        const full = weeks.filter((w) => w.n === 7);
-        if (full.length < 2) return null;
-        let best = full[0];
-        full.forEach((w) => { if (w.t > best.t) best = w; });
-        if (!(best.t > 0)) return null;
-        let shown = full, hi = shown.indexOf(best);
-        if (shown.length > 26) { const s = Math.max(0, Math.min(hi - 13, shown.length - 26)); shown = shown.slice(s, s + 26); hi -= s; }
-        return { icon: "chart", go: "flowCard", more: "흐름 보기", lb: "가장 붐빈 주", val: esc(`${fmtK(days[best.i0].d)}~${fmtK(days[best.i1].d)}`),
-          sb: `그 주 하루 평균 ${nf(best.t / 7)}건`, viz: barsHTML(shown.map((w) => w.t / 7), hi, shown.length <= 12 ? "is-wide" : "") };
-      }
-      /* 가장 붐비는 요일: 온전한 날이 21일 이상(요일마다 3일 이상)일 때 요일별 하루 평균이 가장 큰 요일. 그림은 월~일 막대.
-         요일과 시간 카드도 이 요일 줄에서 처음 칸을 고른다 */
-      function glanceWhen() {
-        const wb = weekdayBest();
-        if (!wb) return null;
-        const mx = Math.max(...wb.avg, 1);
-        return { icon: "calendar", go: state.heat ? "heatCard" : "secRhythm", more: state.heat ? "요일과 시간 보기" : "평소 보기", lb: "가장 붐비는 요일", val: `${WEEK_KO[wb.bw]}요일`,
-          sb: `하루 평균 ${nf(wb.avg[wb.bw])}건`,
-          viz: `<div class="gl-week">${wb.avg.map((v, w) => `<span${w === wb.bw ? ' class="is-peak"' : ""}><i style="height:${Math.max(3, (v / mx) * 100).toFixed(1)}%"></i><b>${WEEK_KO[w]}</b></span>`).join("")}</div>` };
-      }
-      /* 이야기: 주제 비중이 가장 큰 주제. 근거는 많이 나온 말 셋(호칭, 말버릇, 닉네임을 뺀 것) */
-      function glanceWords() {
+      /* ═══════════ 많이 나온 말: 기간 전체의 낱말(호칭, 말버릇, 닉네임을 뺀 것) 여덟 개까지, 두 단 목록 ═══════════
+         주제에 든 낱말은 그 주제 색 점을 앞에 둔다(주제 비중과 같은 색) */
+      function topWords() {
         const heads = RM.nickHeads(state.vis.map(nameOf));
         const isName = (w) => heads.some((t) => w === t || (w.indexOf(t) === 0 && w.length <= t.length + 1));
-        return RM.cleanKeywords(state.data.keywords).map((k) => String(k.w)).filter((w) => !isName(w)).slice(0, 3);
+        return RM.cleanKeywords(state.data.keywords).filter((k) => !isName(String(k.w)));
       }
-      function glanceTopic() {
-        if (state.legacy) return null;
-        const tt = RM.topicTotals(state.data, state.vis);
-        const ttot = RM.TOPICS.reduce((a, t) => a + (tt[t.key] || 0), 0);
-        if (ttot < 20) return null;
-        const list = RM.TOPICS.map((t) => ({ t, v: tt[t.key] || 0 })).sort((a, b) => b.v - a.v);
-        const mx = list[0].v || 1, words = glanceWords();
-        return { icon: "chat", go: "topicCard", more: "주제 비중 보기", lb: "가장 많이 나온 이야기", val: `${esc(list[0].t.label)}<small>${pctMin1(list[0].v, ttot)}</small>`,
-          sb: words.length >= 2 ? `많이 나온 말 ${words.join(", ")}` : "",
-          viz: `<div class="gl-topics">${list.map((x) => `<span class="tn">${esc(x.t.label)}</span><span class="tb"><span style="width:${Math.max(2, (x.v / mx) * 100).toFixed(1)}%;background:var(${TOPIC_VAR[x.t.key]})"></span></span><span class="tp">${pctMin1(x.v, ttot)}</span>`).join("")}</div>` };
+      function renderKw() {
+        const ul = $("kwCloud");
+        let list = state.legacy ? [] : topWords().filter((k) => Number(k.c) > 0).slice(0, 8);
+        if (list.length % 2) list = list.slice(0, -1);   // 두 단이 같은 줄 수가 되게
+        if (list.length < 4) { ul.hidden = true; ul.innerHTML = ""; return false; }
+        ul.hidden = false;
+        const half = list.length / 2;
+        ul.style.setProperty("--rows", String(half));
+        ul.innerHTML = list.map((k, n) => {
+          const tv = TOPIC_VAR[k.cat];
+          return `<li><span class="kn">${n + 1}</span><span class="kw">${tv ? `<i style="background:var(${tv})"></i>` : ""}${esc(k.w)}</span><span class="kc">${nf(k.c)}번</span></li>`;
+        }).join("");
+        return true;
       }
-      function glanceCardHTML(c, k) {
-        return `<li><a class="gl-card fade-up" href="#${c.go}" data-glance="${c.go}" style="animation-delay:${reduceMotion ? 0 : k * 40}ms">`
-          + `<span class="gl-lb"><span class="gl-ic">${ic(c.icon)}</span>${esc(c.lb)}</span>`
-          + `<span class="gl-val"><span>${c.val}</span>${c.delta || ""}</span>`
-          + `<span class="gl-viz" aria-hidden="true">${c.viz || ""}</span>`
-          + `<span class="gl-sb">${esc(c.sb || "")}</span>`
-          + `<span class="gl-mo">${esc(c.more)}${ic("chevRight")}</span></a></li>`;
+
+      /* ═══════════ 요일별 하루 평균: 월~일 막대, 가장 붐비는 요일 하나만 강조하고 값을 적는다 ═══════════
+         막대는 온전한 날 21일 이상(요일마다 3일 이상)일 때만. 읽기 줄은 평일 하루와 주말 하루(평일 온전한 날 3일, 주말 2일 이상일 때) */
+      function renderWeekdays(ww) {
+        const card = $("wdCard"), bars = $("wdBars"), read = $("wdRead");
+        const wb = state.legacy ? null : weekdayBest();
+        if (!wb && !ww) { card.hidden = true; bars.innerHTML = ""; read.innerHTML = ""; return; }
+        card.hidden = false;
+        card.querySelector("h3").textContent = wb ? "요일별 하루 평균" : "평일과 주말";
+        if (wb) {
+          const mx = Math.max(...wb.avg, 1);
+          bars.hidden = false;
+          bars.innerHTML = wb.avg.map((v, w) => `<span class="wd${w === wb.bw ? " is-peak" : ""}" data-tv="${nf(v)}건" data-tl="${WEEK_KO[w]}요일 하루 평균"><em>${w === wb.bw ? nf(v) : ""}</em><i class="bar-in" style="height:${Math.max(3, (v / mx) * 100).toFixed(1)}%"></i><b>${WEEK_KO[w]}</b></span>`).join("");
+        } else { bars.hidden = true; bars.innerHTML = ""; }
+        read.innerHTML = (wb ? `<span class="sr-only">${wb.avg.map((v, w) => `${WEEK_KO[w]}요일 ${nf(v)}건`).join(", ")}. </span>` : "")
+          + (ww ? `평일 하루 <b>${nf(ww.wk)}건</b><span class="x">, 주말 하루 </span><b>${nf(ww.we)}건</b>` : "");
+        read.hidden = !read.innerHTML;
       }
-      /* 평소 섹션을 그린 뒤에 부른다(시간과 요일 자료를 함께 쓴다) */
-      function renderGlance() {
-        const sec = $("secGlance"), ul = $("glanceGrid"), cards = [];
-        [glanceFlow, glanceWhen, glanceTopic].forEach((fn) => {
-          try { const c = fn(); if (c) cards.push(c); } catch (e) { if (window.console) console.error("glance", e); }
+
+      /* ═══════════ 내 카드: 찾기에서 고른 이름을 이 기기에 기억해, 다음에는 찾지 않아도 맨 위에 카드로 ═══════════
+         REMEMBER_ME 를 끄면 기억하지 않는다(찾은 멤버 강조는 이번 방문 동안만인 예전 방식). 이름을 가린 발행본에서는 쓰지 않는다.
+         기억한 이름과 꼭 같은 멤버가 한 명이면 그 멤버. 없으면 첫 어절(닉네임)이 같은 멤버가 한 명뿐일 때 그 멤버(동네나 이모지를 바꾼 경우).
+         둘 이상 맞으면 고르지 않고 찾기 칸을 둔다. 서버에는 아무것도 보내지 않는다 */
+      const REMEMBER_ME = true, ME_KEY = "excer_report_me_v1";
+      function loadMe() { if (!REMEMBER_ME) return ""; try { return String(localStorage.getItem(ME_KEY) || "").trim().slice(0, 60); } catch (e) { return ""; } }
+      function saveMe(name) {
+        if (!REMEMBER_ME) return;
+        try { if (name) localStorage.setItem(ME_KEY, String(name).trim().slice(0, 60)); else localStorage.removeItem(ME_KEY); } catch (e) {}
+      }
+      function meIdx() {
+        const want = loadMe();
+        if (!want || !state.data || state.data.maskNames) return -1;
+        const exact = state.vis.filter((i) => nameOf(i) === want);
+        if (exact.length) return exact.length === 1 ? exact[0] : -1;
+        const head = (n) => RM.nickHeads([n])[0] || "";
+        const h = head(want);
+        if (!h) return -1;
+        const same = state.vis.filter((i) => head(nameOf(i)) === h);
+        return same.length === 1 ? same[0] : -1;
+      }
+      /* 멤버 카드 머리의 순위 글(3위까지, 상위 10%, 상위 25%. 그 밖에는 적지 않는다) */
+      function rankText(i) {
+        const N = state.vis.length, rk = memberRankMap()[i];
+        if (rk <= 3) return `메시지 ${rk}위`;
+        if (N && rk / N <= 0.1) return "상위 10%";
+        if (N && rk / N <= 0.25) return "상위 25%";
+        return "";
+      }
+      function renderMe() {
+        const card = $("meCard"), find = $("findBar"), i = meIdx();
+        if (i < 0) { card.hidden = true; card.innerHTML = ""; find.hidden = false; return; }
+        const T = state.titles, aw = T && T.byMember[i];
+        const line = [rankText(i), aw ? aw.title : ""].filter(Boolean).join(", ") || `메시지 ${nf(M()[i].count)}건`;
+        card.innerHTML = `<p class="me-lb">내 카드</p><button class="me-other" type="button" data-me-other>다른 이름</button>`
+          + `<button class="me-main${aw && aw.img ? "" : " no-image"}" type="button" data-open-member="${i}" data-medal>`
+          + `<span class="me-art">${aw && aw.img ? medalImg(aw.img, 56, "") : ""}<span class="me-ic">${ic(aw ? aw.icon : "user")}</span></span>`
+          + `<span class="me-txt"><b>${nameHTML(i)}</b><span>${esc(line)}</span></span>${ic("chevRight", "me-chev")}</button>`;
+        card.hidden = false; find.hidden = true;
+        state.findIdx = i; state.cardIdx = i;   // 순위에서 내 줄을 짚고, 공유의 멤버 카드도 내 것으로
+      }
+
+      /* ═══════════ 모임: 소식의 모임 글 가운데 날짜가 발행 기간 안인 것 ═══════════
+         발행본(통계 자료)에는 모임이 없어, 화면을 그린 뒤 따로 읽는다(읽기만). 읽는 동안은 자리만 잡아 두고, 못 읽거나 세 건이 안 되면 구역을 숨긴다.
+         예시 자료에는 붙이지 않는다. 사람 이름은 싣지 않는다(모임장은 수만 센다).
+         세는 규칙은 assets/meet-stats.js 한 곳에 있다(홈의 요즘 모임과 같이 쓴다): 집이나 주소로 보이는 이름은 간 곳에서 빼고,
+         '자주 간 곳'에는 지도에서 고른 곳만, 종류와 사진은 소식과 같은 규칙으로, 요일과 시간은 대화와 같은 여섯 구간에 시작 시각으로 */
+      const MEET_CAT = encodeURIComponent("벙 소식"), MEET_DATE = encodeURIComponent("meta->>date");
+      const meetCache = {};
+      let meetTok = 0, meetLibsP = null;
+      /* 모임 집계(assets/meet-stats.js: 홈과 같이 쓰는 규칙)와 사진 규칙(assets/bung-photo.js)을 모임 글이 있을 때만 한 번 싣는다.
+         사진 규칙을 못 읽으면 종류 칸만 빠지고, 집계 파일을 못 읽으면 구역을 숨긴다 */
+      function loadScript(src) {
+        return new Promise((res) => {
+          const sc = document.createElement("script");
+          sc.src = src; sc.onload = res; sc.onerror = res;
+          document.head.appendChild(sc);
         });
-        const shown = cards.filter((c) => { const t = $(c.go); return t && !t.hidden && !t.closest("[hidden]"); });
-        if (shown.length < 2) { sec.hidden = true; ul.innerHTML = ""; return; }
-        sec.hidden = false;
-        $("glanceH").textContent = RM.pubShort(state.data) + " 한눈에 보기";
-        ul.style.setProperty("--n", String(shown.length));
-        ul.innerHTML = shown.map(glanceCardHTML).join("");
+      }
+      function loadMeetLibs() {
+        if (!meetLibsP) meetLibsP = (window.BUNGPHOTO ? Promise.resolve() : loadScript("assets/bung-photo.js?v=7"))
+          .then(() => (window.MEETSTATS ? null : loadScript("assets/meet-stats.js?v=1")));
+        return meetLibsP;
+      }
+      async function fetchMeets(from, to) {
+        const key = from + "~" + to;
+        if (meetCache[key]) return meetCache[key];
+        const base = `/rest/v1/site_posts_v?category=eq.${MEET_CAT}&${MEET_DATE}=gte.${from}&${MEET_DATE}=lte.${to}&order=id.asc&select=id,title,author,meta`;
+        let cols = ",attend_count", rows = [];
+        for (let off = 0; off < 5000; off += 1000) {
+          let part;
+          try { part = await supaFetch(`${base}${cols}&limit=1000&offset=${off}`); }
+          catch (e) {
+            if (e.status !== 400 || !cols) throw e;
+            cols = "";   // 참석 수 열이 없는 서버: 열 없이 다시 읽는다
+            part = await supaFetch(`${base}&limit=1000&offset=${off}`);
+          }
+          rows = rows.concat(Array.isArray(part) ? part : []);
+          if (!Array.isArray(part) || part.length < 1000) break;
+        }
+        meetCache[key] = rows;
+        return rows;
+      }
+      function meetDone() { safe("jump", renderJump); safe("note", renderDataNote); }
+      async function renderMeet() {
+        const st = state.data, sec = $("secMeet"), pair = $("pairWrap"), tok = ++meetTok;
+        const off = () => { sec.hidden = true; sec.classList.remove("is-loading"); pair.classList.remove("has-meet"); state.meet = null; };
+        const ymd = /^\d{4}-\d{2}-\d{2}$/;
+        if (state.source === "sample" || !st.range || !ymd.test(st.range.from || "") || !ymd.test(st.range.to || "")) { off(); return; }
+        // 읽는 동안 자리를 잡아 둔다(다 읽은 뒤 아래 구역이 밀려 내려가지 않게)
+        state.meet = null;
+        sec.hidden = false; sec.classList.add("is-loading"); pair.classList.add("has-meet");
+        $("meetH").textContent = "모임"; $("meetSub").textContent = "";
+        let rows = null;
+        try { rows = await fetchMeets(st.range.from, st.range.to); } catch (e) { rows = null; }
+        if (tok !== meetTok) return;   // 그사이 다른 발행본을 골랐다
+        if (rows && rows.length) { await loadMeetLibs(); if (tok !== meetTok) return; }
+        const ms = rows && rows.length && window.MEETSTATS ? window.MEETSTATS.compute(rows) : null;
+        if (!ms || ms.n < 3) { off(); meetDone(); return; }
+        state.meet = ms;
+        $("meetH").textContent = `모임 ${nf(ms.n)}번`;
+        $("meetSub").textContent = [ms.attend ? `참석 ${nf(ms.attend)}회` : "", ms.hosts ? `모임장 ${nf(ms.hosts)}명` : ""].filter(Boolean).join(", ");
+        const cells = [];
+        if (ms.placeN) cells.push({ tl: "간 곳", tv: tvHTML(ms.placeN, "곳") });
+        if (ms.kindN >= 3) cells.push({ tl: "모임 종류", tv: tvHTML(ms.kindN, "가지") });
+        if (ms.sized >= 3) cells.push({ tl: "한 번에 평균", tv: `${esc(x1(ms.attend / ms.sized))}<small>명</small>` });
+        const strip = $("meetStrip");
+        strip.hidden = !cells.length;
+        if (cells.length) fillStrip(strip, cells, cells.length === 1 ? "is-stack" : "");
+        // 많이 한 모임: 두 번 이상 한 종류 여섯까지(세 가지가 안 되면 칸을 뺀다). 사진은 그 종류의 첫 모임에 붙은 것
+        const kinds = ms.kinds.filter((k) => k.n >= 2).slice(0, 6);
+        $("meetKindCard").hidden = kinds.length < 3;
+        $("meetKinds").innerHTML = kinds.length < 3 ? "" : kinds.map((k) =>
+          `<li class="mk"><img src="assets/bung/t/${esc(k.img)}.jpg" width="180" height="180" alt="" loading="lazy" decoding="async" onerror="this.closest('li').classList.add('no-image');this.remove()" /><b>${esc(k.label)}</b><span>${nf(k.n)}번</span></li>`).join("");
+        // 자주 간 곳: 두 번 이상 간 곳 셋까지(셋째와 횟수가 같은 곳은 다섯까지)
+        let top = ms.places.slice(0, 3);
+        if (ms.places.length > 3 && top.length === 3) top = top.concat(ms.places.slice(3, 5).filter((x) => x.n === top[2].n));
+        $("meetPlaceCard").hidden = !top.length;
+        const pmx = top.length ? top[0].n : 1;
+        $("meetPlaces").innerHTML = top.map((x) => {
+          const rank = 1 + ms.places.filter((y) => y.n > x.n).length;
+          return `<li class="mp-row${rank === 1 ? " is-first" : ""}"><span class="rank-no">${rank}</span><span class="rank-name">${esc(x.name)}</span><span class="rank-val">${nf(x.n)}번</span><span class="rank-bar"><span style="width:${Math.max(4, (x.n / pmx) * 100).toFixed(1)}%"></span></span></li>`;
+        }).join("");
+        // 모인 요일과 시간: 요일 일곱 줄, 구간 여섯 칸. 칸에 횟수를 적고 진하기로도 보인다. 테두리와 읽기 줄은 가장 많이 모인 칸
+        const when = $("meetWhenCard");
+        when.hidden = !(ms.gmx > 0);
+        if (ms.gmx > 0) {
+          $("meetWhen").innerHTML = `<table class="mw"><caption class="sr-only">요일과 시간 구간별 모임 수(시작 시각)</caption><thead><tr><td></td>${RM.BANDS6.map((b) => `<th scope="col"><span>${b.label}</span></th>`).join("")}</tr></thead><tbody>${
+            ms.grid.map((row, w) => `<tr><th scope="row">${WEEK_KO[w]}</th>${row.map((v, b) => `<td class="hq${heatQ(v, ms.gmx)}${ms.best[0] === w && ms.best[1] === b ? " is-cur" : ""}">${v ? nf(v) : ""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+          const bb = RM.BANDS6[ms.best[1]];
+          $("meetWhenRead").innerHTML = `<span class="nw">${WEEK_KO[ms.best[0]]}요일 ${esc(bb.label)}</span> <b>${nf(ms.gmx)}번</b><span class="x">, ${esc(bb.range)} 시작</span>`;
+        }
+        $("meetStrip").parentNode.querySelector(".is-meet-2").hidden = $("meetPlaceCard").hidden && when.hidden;
+        sec.classList.remove("is-loading");
+        meetDone();
       }
 
       /* ═══════════ 바로가기와 집계 기준 ═══════════ */
-      const JUMPS = [["secTitles", "칭호", "medal"], ["secRank", "순위", "trophy"], ["secFlow", "흐름", "chart"], ["secRhythm", "평소", "clock"]];
+      const JUMPS = [["secTitles", "칭호", "medal"], ["secRank", "순위", "trophy"], ["secMeet", "모임", "calendar"], ["secFlow", "흐름", "chart"], ["secRhythm", "평소", "clock"]];
       function setJumpCur(id) { $("jumpList").querySelectorAll("a").forEach((a) => a.setAttribute("aria-current", String(a.dataset.jump === id))); }
       function renderJump() {
         const items = JUMPS.filter((x) => { const el = $(x[0]); return el && !el.hidden; });
         const ul = $("jumpList");
         ul.style.setProperty("--n", items.length);
+        ul.classList.toggle("is-many", items.length >= 5);   // 다섯 칸이면 좁은 폰에서 아이콘을 뺀다
         ul.innerHTML = items.map((x) => `<li><a href="#${x[0]}" data-jump="${x[0]}">${ic(x[2])}${x[1]}</a></li>`).join("");
         if (state.jumpObs) { state.jumpObs.disconnect(); state.jumpObs = null; }
         state.jumpSeen = new Set();
@@ -2747,7 +2632,8 @@
         }
         if (showCmp()) lines.push("지난 통계와는 하루 평균끼리 비교합니다.");
         lines.push("질문은 물음표나 질문 형태의 문장을 센 값입니다.");
-        if (!$("weekCard").hidden) lines.push("주마다 많이 나온 말은 호칭, 말버릇, 닉네임, 봇 단어를 빼고 보여 줍니다.");
+        if (!$("weekCard").hidden) lines.push("많이 나온 말은 호칭, 말버릇, 닉네임, 봇 단어를 빼고 보여 줍니다.");
+        if (state.meet) lines.push("모임은 소식의 모임 글로 셉니다. 집이나 주소로 보이는 장소는 간 곳에서 뺍니다.");
         if ((st.members || []).some((m) => RM.isBot(m.name))) lines.push("봇 계정은 목록에서 뺐습니다.");
         const tr = st.meta && st.meta.truncated;
         if (tr && tr.days) lines.push("800일이 넘는 앞부분은 빠져 있습니다.");
@@ -2937,11 +2823,7 @@
         state.focusIdx = i;
         sheet.classList.add("is-member");
         const T = state.titles, fx = memberFacts(i);
-        const N = state.vis.length, rk = memberRankMap()[i];
-        let rkTxt = "";
-        if (rk <= 3) rkTxt = `메시지 ${rk}위`;
-        else if (N && rk / N <= 0.1) rkTxt = "상위 10%";
-        else if (N && rk / N <= 0.25) rkTxt = "상위 25%";
+        const rkTxt = rankText(i);
         const aw = T && T.byMember[i];
         let html = `<div class="mcard-head"><h2 id="sheetTitle">${nameTxtHTML(m.name)}</h2>${rkTxt ? `<p class="rk">${rkTxt}</p>` : ""}`;
         if (aw) {
@@ -3109,6 +2991,7 @@
         if (avg > 0) facts.push(["하루 평균", nf(avg) + "건"]);
         if (F) facts.push(["가장 붐빈 날", fmtMD(days[pk].d)]);
         if (state.rhythm) facts.push(["붐비는 시간", state.rhythm.pk + "시"]);
+        if (state.meet) facts.push(["모임", nf(state.meet.n) + "번"]);
         const cmp = showCmp() ? `<div class="rc-cmp">${icIn("trendUp")}${esc(RM.pubShort(state.prev.stats))}보다 하루 평균 +${state.cmp.pct}%</div>` : "";
         let rows = "";
         if (T && T.awards.length) {
@@ -3116,13 +2999,13 @@
           const act = medals.find((a) => a.id === "active");
           const others = medals.filter((a) => a.id !== "active").map((a) => { const top = T.table[a.id] || []; return { a, gap: top.length > 1 ? (top[0].v - top[1].v) / (top[0].v || 1) : 1 }; }).sort((x, y) => y.gap - x.gap).map((x) => x.a);
           const pick = (act ? [act] : []).concat(others).slice(0, 3);
-          rows = `<div class="rc-rows">${pick.map((a) => `<div class="rc-row"><span class="ri">${icIn(a.icon)}</span><div><b>${a.holders.map(nameHTML).join(", ")}</b><span class="rt">${esc(a.title)}</span></div></div>`).join("")}</div>`;
+          rows = `<div class="rc-rows">${pick.map((a) => `<div class="rc-row${a.img ? "" : " no-image"}" data-medal>${a.img ? medalImg(a.img, 40, "ri-img") : ""}<span class="ri">${icIn(a.icon)}</span><div><b>${a.holders.map(nameHTML).join(", ")}</b><span class="rt">${esc(a.title)}</span></div></div>`).join("")}</div>`;
         }
         return `<div class="rc-brand"><span>동네친구들 활동 통계</span><span>${esc(st.periodLabel || "")}</span></div>
           <h3 class="rc-title">${esc(RM.pubShort(st))} 우리 방</h3>
           <div><div class="rc-lb">메시지</div><div class="rc-num">${nf(total)}<small>건</small></div><div class="rc-line">이야기한 멤버 ${nf(state.vis.length)}명, ${esc(fmtK(st.range.from))}~${esc(fmtK(st.range.to))}</div>${cmp}</div>
           <div class="rc-bars" aria-hidden="true">${bars}</div>
-          ${facts.length ? `<div class="rc-facts">${facts.map((x) => `<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join("")}</div>` : ""}
+          ${facts.length ? `<div class="rc-facts${facts.length === 4 ? " is-4" : ""}">${facts.map((x) => `<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join("")}</div>` : ""}
           ${rows}`;
       }
       function memberCardHTML(i) {
@@ -3189,7 +3072,7 @@
         openView({ type: "share", kind: kind || "room", idx: idx != null ? idx : null }, opener);
       }
       /* 저장 그림: 가변 글꼴 파일을 한 번 받아 그림 안에 넣는다(글꼴을 못 받으면 기기 글꼴로) */
-      const FONT_URL = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/woff2/PretendardVariable.woff2";
+      const FONT_URL = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/variable/woff2/PretendardVariable.woff2";   // 저장소의 폴더가 packages/pretendard 아래로 옮겨졌다(옛 주소는 404 라 저장 그림이 기기 글꼴로 찍혔다)
       let fontCSS = null, saving = false;
       async function fontEmbed() {
         if (fontCSS !== null) return fontCSS;
@@ -3274,7 +3157,9 @@
         closeCombo();
         state.findIdx = i;
         state.cardIdx = i;
-        openView({ type: "member", idx: i }, $("memberSearch"));
+        saveMe(nameOf(i));
+        safe("me", renderMe);   // 기억했으면 찾기 칸 자리에 내 카드가 들어온다
+        openView({ type: "member", idx: i }, $("meCard").querySelector(".me-main") || $("memberSearch"));
         safe("rank", renderRank);
         refreshFocus();
       }
@@ -3283,13 +3168,14 @@
       function renderStatic() {
         safe("hero", renderHero);
         safe("strip", renderStrip);
+        safe("me", renderMe);
         safe("titles", renderTitles);
         safe("rank", renderRank);
         safe("flow", renderFlow);
         safe("rhythm", renderRhythm);
-        safe("glance", renderGlance);
         safe("jump", renderJump);
         safe("note", renderDataNote);
+        renderMeet().catch((e) => { if (window.console) console.error("render meet", e); });   // 모임 글은 따로 읽어 나중에 붙는다
       }
 
       /* ── 이벤트 ── */
@@ -3342,17 +3228,12 @@
             const nb = $("lensChips").querySelector('[aria-checked="true"]'); if (nb) nb.focus({ preventScroll: true });
             return;
           }
-          const gl = e.target.closest("[data-glance]");
-          if (gl) {
-            const tgt = $(gl.dataset.glance);
-            if (tgt && !tgt.hidden) {
-              e.preventDefault();
-              const sec = tgt.closest("section");
-              state.jumpPick = sec ? sec.id : null;
-              if (WIDE.matches && sec) setJumpCur(sec.id);
-              scrollToSec(tgt);
-              focusSection(tgt);
-            }
+          const mo = e.target.closest("[data-me-other]");
+          if (mo) {   // 다른 이름: 기억을 지우고 찾기 칸으로
+            saveMe("");
+            state.findIdx = -1; state.cardIdx = -1;
+            safe("me", renderMe); safe("rank", renderRank);
+            try { $("memberSearch").focus(); } catch (err) {}
             return;
           }
           const j = e.target.closest("[data-jump]");
@@ -3361,6 +3242,7 @@
             if (tgt) { e.preventDefault(); state.jumpPick = j.dataset.jump; if (WIDE.matches) setJumpCur(j.dataset.jump); scrollToSec(tgt); focusSection(tgt); }
           }
         });
+        bindStackTips($("wdBars"), "wd");
         $("shareBtn").addEventListener("click", (e) => openShare("room", null, e.currentTarget));
         document.querySelectorAll(".share-tabs [data-card]").forEach((b) => b.addEventListener("click", () => {
           const v = views[views.length - 1];
@@ -3413,14 +3295,15 @@
         (WIDE.addEventListener ? WIDE.addEventListener.bind(WIDE, "change") : WIDE.addListener.bind(WIDE))(onWide);
       }
 
-      /* ── 카카오톡 공유: 메시지 수, 지난 통계 비교 또는 이야기한 멤버와 붐비는 시간, 칭호 수 ── */
+      /* ── 카카오톡 공유: 메시지 수, 지난 통계 비교 또는 이야기한 멤버와 모임 수(모임 글이 없으면 붐비는 시간), 칭호 수 ── */
       function shareSummary() {
         const total = totalMessages(), nT = state.titles ? state.titles.awards.length : 0;
         const out = [total ? `메시지 ${nf(total)}건` : ""];
         if (showCmp()) out.push(`${RM.pubShort(state.prev.stats)}보다 하루 평균 +${state.cmp.pct}%`);
         else {
           if (state.vis.length) out.push(`이야기한 멤버 ${nf(state.vis.length)}명`);
-          if (state.rhythm) out.push(`가장 붐비는 시간 ${state.rhythm.pk}시`);
+          if (state.meet) out.push(`모임 ${nf(state.meet.n)}번`);
+          else if (state.rhythm) out.push(`가장 붐비는 시간 ${state.rhythm.pk}시`);
         }
         if (nT) out.push(`칭호 ${nT}개`);
         return out.filter(Boolean).join(", ");
@@ -3485,7 +3368,7 @@
           return;
         }
         bootWith(stats, source, row);
-        // 주소에 본문 안의 자리가 있으면(#secRank, 한눈에 보기 카드가 가리키는 #heatCard 같은) 그린 뒤에 그 자리로
+        // 주소에 본문 안의 자리가 있으면(#secRank, #heatCard 같은) 그린 뒤에 그 자리로
         let hash = "";
         try { hash = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
         const hashEl = /^[A-Za-z][\w-]*$/.test(hash) ? $(hash) : null;

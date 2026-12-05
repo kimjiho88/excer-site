@@ -34,8 +34,9 @@
 
   <style>
     /* ============================================================
-       홈 — 계절 대표 소개(글 + 일러스트) → 커뮤니티 숫자 → 공지·다가오는 모임·최근 후기 | 참여 흐름·주요 기능
-             → 최근 맛집 기록(라벤더 띠) → 지난달 활동 한눈에
+       홈(151차): 계절 대표 소개(글과 일러스트), 공지와 다가오는 모임과 최근 후기 | 참여 흐름,
+             요즘 모임(라벤더 띠: 지난 2주의 모임 글로 센 것), 지난달 활동 한눈에.
+             주요 기능 카드 넷(아래 탭과 같은 내용), 이번 주 글감, 최근 맛집 기록(9월에 옮겨 온 채 멈춘 목록)은 뺐다
        ============================================================ */
 
     /* ── A. 계절 대표 소개 — 전면 커버(site.css v10 .cover.is-home). 그림이 첫 화면을 채우고 글은 아래쪽 그라데이션 위에.
@@ -44,32 +45,12 @@
     /* 폰에서는 단추 줄이 두 줄로 넘어가 제목이 그림의 밝은 곳까지 올라간다. 이용 안내는 아래 탭에 있으니 첫 화면 단추 줄에서는 뺀다 */
     @media (max-width: 480px) { .home-hero .cover-actions .link-arrow { display: none; } }
 
-    /* 주요 기능 — 탭 그림 카드. 옆 열(320px)에서는 2×2, 좁은 화면에서 전체 폭이 되면 자동으로 4열까지 */
-    .tab-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-    .tab-card { position: relative; display: grid; gap: 2px; padding: 10px 10px 12px; border-radius: 16px; background: var(--surface); border: 1px solid rgba(75, 42, 130, 0.10); box-shadow: var(--shadow-card); color: inherit; text-decoration: none; transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease); }
-    /* 그림 상자 16:10 — padding 으로 비율을 잡고 그림은 절대 위치로 채운다. (aspect-ratio 상자 안의 height:100% 는 iOS 사파리·카톡 브라우저에서
-       높이가 안 잡혀 정사각 스팟이 위아래로 잘려 보였다 — 절대 위치는 어디서나 상자 크기를 따른다) */
-    .tab-card .tc-img { position: relative; display: block; margin-bottom: 8px; border-radius: 11px; overflow: hidden; background: #F7F6F2; }
-    .tab-card .tc-img::before { content: ""; display: block; padding-top: max(62.5%, 80px); }   /* 그림은 80px 아래로 줄지 않게 */
-    .tab-card .tc-img img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
-    .tab-card .tc-img.is-scene img { object-fit: cover; }
-    .tab-card .tc-img[hidden] { display: none; }   /* 그림을 못 읽으면 빈 크림 상자 대신 글만 */
-    .tab-card .tc-title { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 15px; font-weight: 700; }
-    .tab-card .tc-sub { color: var(--ink-2); font-size: var(--fs-caption); line-height: 1.4; }
-    @media (max-width: 640px) { .tab-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }   /* 폰은 2열, 한 열로 길게 쌓이지 않게 */
 
-    /* ── B·C: 왼쪽 넓은 열은 공지·다가오는 모임·최근 후기, 오른쪽 좁은 열은 참여 흐름. 주요 기능 카드 넷은 두 열 아래 한 줄 ──
-       HTML 순서는 공지와 모임, 참여 흐름, 주요 기능 순(좁은 화면은 이 순서로 쌓인다). 화면이 넓으면 grid-area 로 자리만 바꾼다.
-       주요 기능을 오른쪽 열에 두면 왼쪽 열(공지·모임)이 짧은 날 왼쪽 아래가 비어서, 전체 폭 한 줄로 내렸다 */
+    /* ── B, C: 왼쪽 넓은 열은 공지와 다가오는 모임과 최근 후기, 오른쪽 좁은 열은 참여 흐름. 좁은 화면은 이 순서로 쌓인다 ── */
     .home-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6) 56px; align-items: start; padding-top: var(--sp-5); }   /* 커버 바로 아래에 붙지 않게 */
     .home-side { display: grid; gap: 20px; min-width: 0; }
-    .home-live, .home-feat { min-width: 0; }
-    @media (min-width: 961px) {
-      .home-grid { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "live side" "feat feat"; }
-      .home-live { grid-area: live; }
-      .home-side { grid-area: side; }
-      .home-feat { grid-area: feat; }
-    }
+    .home-live { min-width: 0; }
+    @media (min-width: 961px) { .home-grid { grid-template-columns: minmax(0, 1fr) 320px; } }
 
     /* 참여 흐름: 네 단계 도해(번호 원 + 연결선). 라벤더로 흐르는 면 */
     .join-panel { background: linear-gradient(160deg, #FCFBFE 0%, #F1ECF8 100%); }
@@ -101,11 +82,6 @@
     .rows .group-more { display: block; padding: 12px 0; color: var(--brand); font-size: var(--fs-sm); font-weight: 700; }
     .rows .group-none { margin: 0; padding: 12px 0; color: var(--ink-2); font-size: var(--fs-sm); }
     /* 이번 주 글감 줄 — 목록 아래 한 줄, 라벤더 면 */
-    .prompt-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--brand-soft); color: var(--ink); font-size: var(--fs-sm); font-weight: 500; }
-    .prompt-line > .ic { width: 18px; height: 18px; color: var(--brand); flex: none; }
-    .prompt-line > span { flex: 1 1 200px; min-width: 0; }
-    .prompt-line b { font-weight: 700; }
-    .prompt-line .link-arrow { margin: 0; white-space: nowrap; }
     .news-row { grid-template-columns: minmax(0, 1fr) auto; margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: var(--r-sm); transition: background var(--dur-2) var(--ease); }
     .news-row .nr-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .news-row .row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -159,33 +135,27 @@
     }
 
     /* ── D. 최근 맛집 기록 — 화면 끝까지 차는 라벤더 띠 위에 카드 셋 ── */
-    .places-band { margin-top: var(--section-gap); padding: var(--sp-7) 0; background: linear-gradient(180deg, #F3EFF9 0%, #EDE7F5 100%); border-top: 1px solid rgba(75, 42, 130, 0.08); border-bottom: 1px solid rgba(75, 42, 130, 0.08); }
-    .places-band .sec-bar { border-bottom-color: rgba(75, 42, 130, 0.14); }
-    .place-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-    @media (min-width: 534px) and (max-width: 787px) { .place-cards { grid-template-columns: 1fr; } }   /* 카드 3장이 2열이면 하나가 홀로 남는다 */
-    .place-card { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 14px; padding: 18px; border: 1px solid rgba(75, 42, 130, 0.10); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-card); transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease); }
-    /* 종류 타일 — 2세대 음식 그림(48px). 못 읽으면 종류색 옅은 면 위에 선 아이콘 */
-    .place-card .pc-ic { grid-row: 1 / span 2; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; color: var(--cat, var(--brand)); background: color-mix(in srgb, var(--cat, var(--brand)) 12%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat, var(--brand)) 22%, transparent); }
-    .place-card .pc-ic.has-img { border: 1px solid var(--line); }
-    @supports not (color: color-mix(in srgb, red 10%, white)) { .place-card .pc-ic { background: var(--brand-soft); } }
-    .place-card .pc-ic .ic { width: 22px; height: 22px; }
-    .place-card .pc-name { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
-    .place-card .pc-meta { color: var(--ink-2); font-size: var(--fs-caption); font-weight: 500; }
-    .place-card .pc-meta b { color: var(--ink); font-weight: 500; }
-    .place-card .pc-text { grid-column: 1 / -1; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--ink); font-size: 15px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-    .place-card .pc-text.is-empty { color: var(--ink-2); }
-    .place-card .pc-by { grid-column: 1 / -1; margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-caption); font-weight: 500; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .place-card .pc-price { margin-left: auto; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .place-card .stretch::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-    .places-band .band-foot { margin: 16px 0 0; color: var(--ink-2); font-size: var(--fs-caption); }
-    .places-band .band-foot a { color: var(--brand); font-weight: 600; white-space: nowrap; }   /* 링크 글이 두 줄로 갈리지 않게 */
-    @media (max-width: 860px) { .places-band { padding: var(--sp-6) 0; } }
+    .meet-band { margin-top: var(--section-gap); padding: var(--sp-7) 0; background: linear-gradient(180deg, #F3EFF9 0%, #EDE7F5 100%); border-top: 1px solid rgba(75, 42, 130, 0.08); border-bottom: 1px solid rgba(75, 42, 130, 0.08); }
+    .meet-band .sec-bar { border-bottom-color: rgba(75, 42, 130, 0.14); }
+    /* 많이 한 모임: 종류마다 사진 한 장(소식과 같은 사진 규칙), 이름과 횟수. 폰은 세 칸 두 줄, 넓으면 여섯 칸 한 줄 */
+    .mk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; margin: 0; padding: 0; list-style: none; }
+    .mk { min-width: 0; }
+    .mk a { display: grid; align-content: start; min-width: 0; color: inherit; text-decoration: none; }
+    .mk img, .mk.no-image a::before { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 8px; border-radius: 14px; object-fit: cover; background: #E7E0F1; }
+    .mk.no-image a::before { content: ""; }
+    .mk b { color: var(--ink); font-size: 15px; line-height: 1.45; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+    .mk span { color: var(--ink-2); font-size: var(--fs-caption); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .mk a:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: 14px; }
+    @media (min-width: 640px) { .mk-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; } .mk-grid.is-3 { grid-template-columns: repeat(3, minmax(0, 200px)); } }
+    .meet-band .band-foot { margin: 16px 0 0; color: var(--ink-2); font-size: var(--fs-caption); }
+    .meet-band .band-foot a { color: var(--brand); font-weight: 600; white-space: nowrap; }   /* 링크 글이 두 줄로 갈리지 않게 */
+    @media (max-width: 860px) { .meet-band { padding: var(--sp-6) 0; } }
     /* 좁은 화면: 전체 보기 링크를 제목 오른쪽 위에 두고 설명은 아래 줄로 */
     @media (max-width: 640px) {
-      .places-band .sec-bar, .home-report .sec-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; }
-      .places-band .sec-bar .sb-l, .home-report .sec-bar .sb-l { display: contents; }
-      .places-band .sec-bar .sb-note, .home-report .sec-bar .sb-note { grid-column: 1 / -1; grid-row: 2; }
-      .places-band .sec-bar > .link-arrow, .home-report .sec-bar > .link-arrow { grid-column: 2; grid-row: 1; }
+      .meet-band .sec-bar, .home-report .sec-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; }
+      .meet-band .sec-bar .sb-l, .home-report .sec-bar .sb-l { display: contents; }
+      .meet-band .sec-bar .sb-note, .home-report .sec-bar .sb-note { grid-column: 1 / -1; grid-row: 2; }
+      .meet-band .sec-bar > .link-arrow, .home-report .sec-bar > .link-arrow { grid-column: 2; grid-row: 1; }
     }
 
     /* ── E. 지난달 활동 한눈에 — 발행된 통계가 있을 때만 ── */
@@ -206,17 +176,16 @@
 
     /* 마우스에서만 떠오름과 옅은 면. 폰에서는 탭한 뒤에도 남아 있었다 */
     @media (hover: hover) and (pointer: fine) {
-      .tab-card:hover { transform: translateY(-3px); box-shadow: 0 18px 36px -20px rgba(75, 42, 130, 0.5); border-color: rgba(75, 42, 130, 0.25); }
-      .tab-card:hover .tc-title { color: var(--brand); }
       .news-row:hover { background: rgba(75, 42, 130, 0.05); }
-      .place-card:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -20px rgba(75, 42, 130, 0.45); }
-      .place-card:hover .pc-name { color: var(--brand); }
+      .mk a:hover b { color: var(--brand); }
+      .mk a:hover img { box-shadow: 0 10px 24px -14px rgba(75, 42, 130, 0.55); }
     }
   </style>
   <script src="assets/site-core.js?v=16"></script>
   <script src="assets/icons.js?v=3"></script>
   <script src="assets/content.js?v=16"></script>
   <script src="assets/bung-photo.js?v=7"></script>
+  <script src="assets/meet-stats.js?v=1"></script>
   <link rel="stylesheet" href="assets/winter26.css?v=3" />
 </head>
 <body>
@@ -283,7 +252,8 @@
       <section class="home-live" aria-labelledby="liveTitle">
         <div class="sec-bar">
           <div class="sb-l"><h2 class="lead-h" id="liveTitle">공지와 다가오는 모임</h2></div>
-          <a class="link-arrow" href="news.html">소식 전체 보기 <svg class="ic is-sm" aria-hidden="true"><use href="#i-arrowRight"/></svg></a>
+          <!-- 새 글 알약: 지난번 소식 방문 뒤에 올라온 글 수(방문 기록이 없으면 보이지 않는다). 전에는 주요 기능의 소식 카드에 붙어 있었다 -->
+          <a class="link-arrow" href="news.html">소식 전체 보기<span class="new-badge" id="newsBadge" hidden></span> <svg class="ic is-sm" aria-hidden="true"><use href="#i-arrowRight"/></svg></a>
         </div>
         <div id="liveList" aria-busy="true">
           <div class="skel-rows" aria-hidden="true">
@@ -294,12 +264,6 @@
             <span class="skeleton skeleton-line" style="width:48%"></span>
           </div>
         </div>
-        <!-- 이번 주 글감. 소식의 글감 카드와 같은 것. 누르면 소식의 글쓰기 창이 글감이 채워진 채로 열린다 -->
-        <p class="prompt-line" id="promptLine">
-          <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
-          <span>이번 주 글감 <b id="homePrompt"></b></span>
-          <a class="link-arrow" href="news.html#write-prompt">글 쓰러 가기 <svg class="ic is-sm" aria-hidden="true"><use href="#i-arrowRight"/></svg></a>
-        </p>
       </section>
 
       <!-- B. 참여 흐름 -->
@@ -317,27 +281,18 @@
         </section>
       </aside>
 
-      <!-- 주요 기능 — 탭 그림 카드 넷. PC 에서는 두 열 아래 한 줄(grid-area feat), 좁은 화면은 참여 흐름 다음. 그림을 못 읽으면 크림 타일만 남고 이름·설명은 그대로 -->
-      <section class="home-feat" aria-labelledby="featTitle">
-        <div class="sec-bar"><div class="sb-l"><h2 class="lead-h" id="featTitle">주요 기능</h2></div></div>
-          <ul class="tab-cards">
-            <li><a class="tab-card" href="places.html"><span class="tc-img is-scene"><img src="assets/img/winter26/places-banner-720.webp?v=2" width="720" height="480" alt="" loading="lazy" decoding="async" onerror="this.closest('.tc-img').hidden = true" /></span><span class="tc-title">맛집</span><span class="tc-sub">다녀온 식당과 한줄평</span></a></li>
-            <li><a class="tab-card" href="news.html"><span class="tc-img"><img src="assets/img/winter26/news-spot-240.webp?v=2" srcset="assets/img/winter26/news-spot-240.webp?v=2 240w, assets/img/winter26/news-spot-480.webp?v=2 480w" sizes="(min-width: 961px) 240px, 160px" width="480" height="480" alt="" loading="lazy" decoding="async" onerror="this.closest('.tc-img').hidden = true" /></span><span class="tc-title">소식<span class="new-badge" id="newsBadge" hidden></span></span><span class="tc-sub">공지, 모집, 후기</span></a></li>
-            <li><a class="tab-card" href="calculator.html"><span class="tc-img"><img src="assets/img/winter26/settle-spot-240.webp?v=2" srcset="assets/img/winter26/settle-spot-240.webp?v=2 240w, assets/img/winter26/settle-spot-480.webp?v=2 480w" sizes="(min-width: 961px) 240px, 160px" width="480" height="480" alt="" loading="lazy" decoding="async" onerror="this.closest('.tc-img').hidden = true" /></span><span class="tc-title">모임 정산</span><span class="tc-sub">1/N 계산과 입금 확인</span></a></li>
-            <li><a class="tab-card" href="report.html"><span class="tc-img"><img src="assets/img/winter26/report-spot-240.webp?v=2" srcset="assets/img/winter26/report-spot-240.webp?v=2 240w, assets/img/winter26/report-spot-480.webp?v=2 480w" sizes="(min-width: 961px) 240px, 160px" width="480" height="480" alt="" loading="lazy" decoding="async" onerror="this.closest('.tc-img').hidden = true" /></span><span class="tc-title">활동 통계</span><span class="tc-sub">우리 방의 대화 흐름</span></a></li>
-          </ul>
-      </section>
     </div>
 
-    <!-- D. 최근 맛집 기록 — 한줄평이 최근에 남은 식당 셋. 맛집이 없으면 섹션째 숨김 -->
-    <section class="places-band band" id="placesBand" aria-labelledby="placesTitle" hidden>
+    <!-- D. 요즘 모임: 지난 2주의 모임 글(시작한 것)로 센 횟수와 참석 수, 그리고 가장 최근 모임 여섯(사진, 종류, 날짜와 참석 수). 세는 규칙은 assets/meet-stats.js(활동 통계의 모임 구역과 같다).
+         제목, 장소, 사람 이름은 싣지 않는다(칸을 누르면 그 모임 글로 간다). 사진이 잡히는 모임이 여섯이 안 되면 셋, 셋도 안 되면 섹션째 숨긴다 -->
+    <section class="meet-band band" id="meetBand" aria-labelledby="meetTitle" hidden>
       <div class="container">
         <div class="sec-bar">
-          <div class="sb-l"><h2 class="lead-h" id="placesTitle">최근 맛집 기록</h2><p class="sb-note">모임에서 다녀온 식당에 멤버가 남긴 한줄평입니다.</p></div>
-          <a class="link-arrow" href="places.html">맛집 전체 보기 <svg class="ic is-sm" aria-hidden="true"><use href="#i-arrowRight"/></svg></a>
+          <div class="sb-l"><h2 class="lead-h" id="meetTitle">요즘 모임</h2><p class="sb-note" id="meetNote"></p></div>
+          <a class="link-arrow" href="news.html?cat=bung">모임 전체 보기 <svg class="ic is-sm" aria-hidden="true"><use href="#i-arrowRight"/></svg></a>
         </div>
-        <div class="place-cards" id="recentPlaces"></div>
-        <p class="band-foot" id="placesFoot"></p>
+        <ul class="mk-grid" id="meetKinds" aria-label="가장 최근 모임"></ul>
+        <p class="band-foot">뭘 먹을지 못 정했다면 <a href="places.html#pick">오늘 뭐 먹지</a>에서 하나 골라 드립니다.</p>
       </div>
     </section>
 
@@ -403,7 +358,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- ════════ 홈 데이터 — 공지·모임·후기(소식), 최근 맛집(맛집), 숫자 띠·지난달 활동(맛집+소식+통계) ════════ -->
+  <!-- ════════ 홈 데이터: 공지와 모임과 후기(소식), 요즘 모임(소식의 모임 글), 지난달 활동(통계) ════════ -->
   <script>
     (function () {
       "use strict";
@@ -501,7 +456,7 @@
         var upcoming = views.filter(function (v) { return C.isUpcoming(v, today, now) && !isSp(v); })
           .sort(function (a, b) { return (canJoin(a) - canJoin(b)) || String(a.meta.date + (a.meta.time || "")).localeCompare(String(b.meta.date + (b.meta.time || ""))); })
           .slice(0, 2);
-        // 지난번 소식 방문(소식 페이지가 남긴 시각) 뒤에 올라온 글 수 → 주요 기능의 소식 옆 알약. 방문 기록이 없으면 표시하지 않는다
+        // 지난번 소식 방문(소식 페이지가 남긴 시각) 뒤에 올라온 글 수: '소식 전체 보기' 옆 알약. 방문 기록이 없으면 표시하지 않는다
         var seen = ""; try { seen = localStorage.getItem("excer_news_seen") || ""; } catch (e) {}
         var fresh = seen ? views.filter(function (v) { return String(v.created_at || "") > seen; }).length : 0;
         $("newsBadge").hidden = !fresh;
@@ -541,37 +496,30 @@
           .catch(function () { note($("liveList"), "소식을 불러오지 못했습니다.", loadLive); });
       }
 
-      /* ── D. 최근 맛집 기록 — 한줄평 날짜가 최근인 셋 ── */
-      function placeCard(v) {
-        var line = C.placeLine(v);
-        var text = line.kind === "empty" ? '<p class="pc-text is-empty">아직 한줄평이 없습니다.</p>' : '<p class="pc-text">' + esc(line.text) + "</p>";
-        var by = [line.by ? who(line.by) : "", line.date ? esc(C.dateText(line.date)) + " 방문" : ""].filter(Boolean).join(", ");
-        var tile = '<span class="pc-ic" aria-hidden="true">' + icon(v.catIcon) + "</span>";
-        return '<article class="place-card has-stretch" style="--cat:' + esc(v.catColor) + '">' + tile +
-          '<h3 class="pc-name"><a class="stretch" href="places.html#place-' + v.id + '">' + esc(v.name) + "</a></h3>" +
-          '<div class="pc-meta"><b>' + esc(v.areaText) + "</b>, " + esc(v.category) + "</div>" +
-          text +
-          '<div class="pc-by">' + (by ? "<span>" + by + "</span>" : "") + '<span class="pc-price">' + esc(v.priceLevel ? v.priceText.replace("1인 ", "") : "가격 미등록") + "</span></div>" +
-          "</article>";
+      /* ── D. 요즘 모임: 지난 2주(오늘까지)의 모임 글을 읽어 횟수와 참석 수, 가장 최근 모임 여섯 ──
+         세는 규칙은 assets/meet-stats.js 한 곳(아직 시작하지 않은 모임은 빼고, 종류와 사진은 소식과 같은 규칙).
+         글쓴이는 받지 않는다(홈에서는 쓰지 않는다). 못 읽거나 모자라면 띠를 숨긴다 */
+      function renderMeets(rows) {
+        var band = $("meetBand"), ms = window.MEETSTATS ? MEETSTATS.compute(rows) : null;
+        var list = ms ? ms.recent : [];
+        list = list.length >= 6 ? list.slice(0, 6) : list.slice(0, 3);   // 여섯 아니면 셋(칸이 홀로 남지 않게)
+        if (!ms || ms.n < 3 || list.length < 3) { band.hidden = true; return; }
+        $("meetNote").textContent = "지난 2주 동안 모임 " + num(ms.n) + "번" + (ms.attend ? ", 참석 " + num(ms.attend) + "회" : "") + ".";
+        $("meetKinds").className = "mk-grid" + (list.length === 3 ? " is-3" : "");
+        $("meetKinds").innerHTML = list.map(function (x) {
+          var sub = C.dateText(x.date, { withDow: true }) + (x.attend ? ", " + num(x.attend) + "명" : "");
+          return '<li class="mk"><a href="news.html?cat=bung#post-' + Number(x.id) + '"><img src="assets/bung/t/' + esc(x.img) + '.jpg" width="180" height="180" alt="" loading="lazy" decoding="async" onerror="this.closest(\'li\').classList.add(\'no-image\');this.remove()" /><b>' + esc(x.label) + "</b><span>" + esc(sub) + "</span></a></li>";
+        }).join("");
+        band.hidden = false;
       }
-      function renderPlaces(rows) {
-        var views = (Array.isArray(rows) ? rows : []).map(C.placeView).filter(function (v) { return !v.closed; });
-        /* 실제 방문일이 있는 기록을 앞에(옮겨온 기록은 등록일뿐이라 전부 같은 날짜), 그다음 최근 한줄평 순 */
-        var withNotes = views.filter(function (v) { return v.notes.length; })
-          .sort(function (a, b) { return String(b.lastVisit || "").localeCompare(String(a.lastVisit || "")) || b.lastNoted.localeCompare(a.lastNoted) || b.id - a.id; });
-        var pick = (withNotes.length ? withNotes : views).slice(0, 3);
-        if (!pick.length) { $("placesBand").hidden = true; return; }
-        $("recentPlaces").innerHTML = pick.map(placeCard).join("");
-        var noteCount = views.reduce(function (s, v) { return s + v.notes.length; }, 0);
-        $("placesFoot").innerHTML = "등록된 식당 " + num(views.length) + "곳, 한줄평 " + num(noteCount) + '건. 뭘 먹을지 못 정했다면 <a href="places.html#pick">오늘 뭐 먹지</a>에서 하나 골라 드립니다.';
-        $("placesBand").hidden = false;
-      }
-      function loadPlaces() {
-        return Promise.all([
-          supaGet("/rest/v1/site_places_v?select=id,name,area,area_detail,category,map_url,price_level,price_note,closed,author,created_at,notes,visit_count,last_visit&order=updated_at.desc&limit=200"),
-          C.loadCurated()
-        ]).then(function (r) { renderPlaces(r[0]); })
-          .catch(function () { $("placesBand").hidden = true; });
+      function loadMeets() {
+        return C.caps().then(function (c) {
+          var t = C.kstToday(), d = new Date(Date.parse(t + "T00:00:00+09:00") - 14 * 86400000 + 9 * 3600000);
+          var from = d.toISOString().slice(0, 10), md = encodeURIComponent("meta->>date");
+          return supaGet("/rest/v1/site_posts_v?select=id,title,meta" + (c && c.attend ? ",attend_count" : "") + "&category=eq." + encodeURIComponent("벙 소식") +
+            "&" + md + "=gte." + from + "&" + md + "=lte." + t + "&order=id.asc&limit=1000");
+        }).then(renderMeets)
+          .catch(function () { $("meetBand").hidden = true; });
       }
 
       /* ── E. 지난달 활동 — 가장 최근 발행된 통계 한 건 ──
@@ -654,10 +602,8 @@
       }
 
       loadLive();
-      loadPlaces();
+      loadMeets();
       loadReport();
-      // 이번 주 글감 — 데이터 없이도 보인다(소식 카드와 같은 계산)
-      try { $("homePrompt").textContent = C.weeklyPrompt().title; } catch (e) { $("promptLine").hidden = true; }
     })();
   </script>
 
