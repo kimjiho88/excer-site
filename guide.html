@@ -14,7 +14,7 @@
   <meta property="og:site_name" content="동네친구들" />
   <meta property="og:title" content="이용 안내 | 동네친구들" />
   <meta property="og:description" content="처음 2주, 닉네임, 모임 가기와 열기, 정산, 운영진 연락, 금지 행동 규칙을 정리한 동네친구들 이용 안내입니다." />
-  <meta property="og:image" content="https://excer-site.vercel.app/assets/og-guide.jpg?v=3" />
+  <meta property="og:image" content="https://excer-site.vercel.app/assets/img/winter26/og-guide.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -440,6 +440,7 @@
   </style>
   <script src="assets/site-core.js?v=16"></script>
   <script src="assets/icons.js?v=3"></script>
+  <link rel="stylesheet" href="assets/winter26.css?v=1" />
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -464,11 +465,11 @@
   </header>
 
   <!-- 전면 커버 — 배너 그림이 화면 폭을 채우고 제목은 그 위에. 못 읽으면 보라 그라데이션만. 규격: docs/IMAGE_SPEC.md 9절 -->
-  <section class="cover" aria-labelledby="pageTitle">
-    <img class="cover-img" src="assets/img/guide-banner-1440.webp?v=2"
-         srcset="assets/img/guide-banner-720.webp?v=2 720w, assets/img/guide-banner-1440.webp?v=2 1440w" sizes="100vw"
+  <section class="cover winter" aria-labelledby="pageTitle">
+    <img class="cover-img" src="assets/img/winter26/guide-banner-1440.webp?v=2"
+         srcset="assets/img/winter26/guide-banner-720.webp?v=2 720w, assets/img/winter26/guide-banner-1440.webp?v=2 1440w" sizes="100vw"
          width="1440" height="960" decoding="async" fetchpriority="high"
-         alt="식당 문 앞에 도착한 사람을 안에서 반기는 친구들을 그린 일러스트"
+         alt="눈 덮인 서울이 보이는 창가에 소나무 그림이 있는 책을 펼쳐 둔 모습을 그린 일러스트"
          onerror="this.closest('.cover').classList.add('no-image')" />
     <div class="container cover-inner">
       <h1 class="cover-title" id="pageTitle">이용 안내</h1>
@@ -603,17 +604,16 @@
       }
       function icon(name) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
       function aid(x) { return x ? ' id="' + esc(x) + '" tabindex="-1"' : ""; }
-      /* 크림 스팟 그림 — 이름이 -spot 이면 240/480, 나머지는 160/320. 못 읽으면 box(조상)에 no-image 를 붙이고 그림만 지운다.
-         assets/img/guide/ 의 그림은 그린 부분에 맞춰 자른 판(여백 3%, 폭 기준 크기, 비율은 그림마다) — 칸 안에서 왼쪽에 붙어 들쭉날쭉하지 않다.
-         다른 페이지는 assets/img/ 의 정사각 원판을 그대로 쓴다. 자른 비율: IMAGE_SPEC 11절 */
-      var RATIO = { "rules-nickname": 1.023, "rules-meetup": 1.007, "posts-meetup": 1.398, "rules-manners": 0.96, "rules-boundaries": 0.799, "calc-rounds": 1.04, "calc-payment": 1.534, "rules-eligibility": 1.544, "settle-spot": 1.057, "participation-spot": 0.972 };
+      /* 안내 그림: 이름이 -spot 이면 240/480, 나머지는 160/320. 못 읽으면 box(조상)에 no-image 를 붙이고 그림만 지운다.
+         2026 겨울 그림(assets/img/winter26/)은 모두 바탕까지 그린 정사각이라 폭과 높이가 같다.
+         지난 판은 그린 부분에 맞춰 자른 판(assets/img/guide/)과 그림마다 다른 비율 표를 썼다(IMAGE_SPEC 11절, 다시 쓰려면 이 함수를 그때 판으로) */
       function pic(name, cls, sizes, box, eager) {
-        var s = /-spot$/.test(name), a = s ? 240 : 160, b = s ? 480 : 320, dir = RATIO[name] ? "assets/img/guide/" : "assets/img/", h = Math.round(b / (RATIO[name] || 1));
+        var s = /-spot$/.test(name), a = s ? 240 : 160, b = s ? 480 : 320, dir = "assets/img/winter26/", h = b;
         return '<img class="spot-img ' + cls + '" src="' + dir + name + "-" + b + '.webp" srcset="' + dir + name + "-" + a + ".webp " + a + "w, " + dir + name + "-" + b + ".webp " + b + 'w" sizes="' + sizes + '" width="' + b + '" height="' + h + '" alt=""' + (eager ? "" : ' loading="lazy"') + ' decoding="async" onerror="this.closest(\'' + box + '\').classList.add(\'no-image\');this.remove()" />';
       }
       /* 1장 장면화(어두운 그림) — 폰 88px 정사각, 넓은 화면 카드 윗면 4:3 */
       function sceneImg(name) {
-        return '<img class="sc-img" src="assets/img/' + name + '-320.webp?v=2" srcset="assets/img/' + name + "-160.webp?v=2 160w, assets/img/" + name + "-320.webp?v=2 320w, assets/img/" + name + '-480.webp?v=2 480w" sizes="(max-width: 640px) 88px, 240px" width="480" height="480" alt="" loading="lazy" decoding="async" onerror="this.closest(\'li\').classList.add(\'no-image\');this.remove()" />';
+        return '<img class="sc-img" src="assets/img/winter26/' + name + '-320.webp?v=2" srcset="assets/img/winter26/' + name + "-160.webp?v=2 160w, assets/img/winter26/" + name + "-320.webp?v=2 320w, assets/img/winter26/" + name + '-480.webp?v=2 480w" sizes="(max-width: 640px) 88px, 240px" width="480" height="480" alt="" loading="lazy" decoding="async" onerror="this.closest(\'li\').classList.add(\'no-image\');this.remove()" />';
       }
 
       /* 규칙 데이터 — 날짜·횟수·대상·예외·조치 단계는 기존 규칙 그대로. 사실은 한 곳에만 둔다(중복 문장 없음).

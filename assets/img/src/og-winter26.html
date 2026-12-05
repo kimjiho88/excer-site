@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>OG 이미지 원본: 2026 겨울 (1200 × 630 으로 캡처해 assets/img/winter26/og-이름.jpg)</title>
+  <!-- 공유 미리보기(OG) 이미지의 원본, 2026 겨울. 주소 끝에 ?card=이름 을 붙여 연다(home, places, guide, news, bung, settle, report, games, party).
+       1200 × 630, 배율 1 로 캡처해 JPG 로 저장한다(200 KB 아래). 글자는 가로 10%~90% 안(카카오톡 미리보기가 좌우를 조금 자를 수 있어서).
+       모양은 사이트의 겨울 커버(assets/winter26.css)와 같다: 그림이 카드를 채우고 글이 놓이는 왼쪽을 남색으로 덮는다.
+       스팟형(news, bung, settle, report)은 창가 그림을 바탕에 깔고 오른쪽에 정사각 그림 타일을 둔다. 규격: docs/IMAGE_SPEC.md 12절 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css" />
+  <style>
+    html, body { margin: 0; }
+    body { width: 1200px; height: 630px; overflow: hidden; color: #fff; background: linear-gradient(108deg, #29395e, #455883 72%, #6677a0);
+           font-family: Pretendard, "Pretendard Variable", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+    .card { position: relative; width: 1200px; height: 630px; overflow: hidden; }
+    .bg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+    .shade { position: absolute; inset: 0;
+      background: linear-gradient(90deg, rgba(24, 36, 70, 0.93) 0%, rgba(28, 41, 78, 0.86) 30%, rgba(33, 48, 86, 0.5) 48%, rgba(34, 48, 85, 0) 64%),
+                  linear-gradient(0deg, rgba(24, 36, 70, 0.5) 0%, rgba(24, 36, 70, 0) 46%); }
+    /* 스팟형의 바탕: 창가 그림의 왼쪽 3분의 2 를 조금 키워 흐리게 깐다(장갑과 찻잔은 타일 뒤로 가고 글 뒤는 창밖 설경만 남는다) */
+    .card.is-spot .bg { inset: auto; left: -30px; top: -372px; width: 1800px; height: 1200px; filter: blur(5px) saturate(0.9) brightness(0.9); }
+    .card.is-spot .shade { background: linear-gradient(90deg, rgba(24, 36, 70, 0.95) 0%, rgba(28, 41, 78, 0.88) 34%, rgba(33, 48, 86, 0.62) 56%, rgba(34, 48, 85, 0.34) 100%); }
+    .text { position: absolute; left: 120px; right: 520px; bottom: 104px; }
+    .card.is-wide .text { right: 120px; }
+    .label { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.01em; color: rgba(255, 255, 255, 0.94); text-shadow: 0 1px 12px rgba(20, 30, 60, 0.6); }
+    .title { margin: 14px 0 0; font-size: 96px; font-weight: 800; line-height: 1.08; letter-spacing: -0.035em; text-shadow: 0 3px 22px rgba(20, 30, 60, 0.55); }
+    .spot { position: absolute; right: 120px; top: 135px; display: block; width: 360px; height: 360px; border-radius: 64px; object-fit: cover; box-shadow: 0 40px 70px -34px rgba(12, 20, 44, 0.85), 0 0 0 8px rgba(255, 255, 255, 0.16); }
+    .spot[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <img class="bg" id="bg" alt="" />
+    <div class="shade"></div>
+    <img class="spot" id="spot" alt="" hidden />
+    <div class="text">
+      <p class="label" id="label"></p>
+      <h1 class="title" id="title"></h1>
+    </div>
+  </div>
+  <script>
+    /* 카드마다: 바탕 그림과 초점, 스팟 그림(있으면 스팟형), 작은 글, 큰 글 */
+    var W = "../winter26/";
+    var CARDS = {
+      home:   { bg: "winter26-home-desktop.webp", pos: "100% 66%", label: "선릉역삼", title: "동네친구들" },
+      places: { bg: W + "places-banner-1440.webp", pos: "76% 46%", title: "동네 맛집" },
+      guide:  { bg: W + "guide-banner-1440.webp", pos: "80% 60%", title: "이용 안내" },
+      news:   { bg: W + "window-banner-1440.webp", pos: "50% 60%", spot: W + "news-spot-480.webp", title: "소식" },
+      bung:   { bg: W + "window-banner-1440.webp", pos: "50% 60%", spot: W + "posts-meetup-320.webp", title: "모임 일정" },
+      settle: { bg: W + "window-banner-1440.webp", pos: "50% 60%", spot: W + "settle-spot-480.webp", title: "모임 정산" },
+      report: { bg: W + "window-banner-1440.webp", pos: "50% 60%", spot: W + "report-spot-480.webp", title: "활동 통계" },
+      games:  { bg: W + "games-banner-1440.webp", pos: "100% 62%", title: "게임" },
+      party:  { bg: W + "games-banner-1440.webp", pos: "100% 62%", title: "미니게임" }
+    };
+    var key = (/[?&]card=([a-z]+)/.exec(location.search) || [])[1] || "home";
+    var c = CARDS[key] || CARDS.home;
+    var bg = document.getElementById("bg"), spot = document.getElementById("spot");
+    bg.src = c.bg; bg.style.objectPosition = c.pos;
+    if (c.spot) { spot.src = c.spot; spot.hidden = false; document.getElementById("card").classList.add("is-spot"); }
+    document.getElementById("label").textContent = c.label || "선릉역삼 동네친구들";
+    document.getElementById("title").textContent = c.title;
+  </script>
+</body>
+</html>
