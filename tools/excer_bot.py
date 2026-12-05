@@ -191,7 +191,7 @@ import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "2026-11-20.2"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
+VERSION = "2026-12-05.1"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
 RAW_BASE = "https://raw.githubusercontent.com/kimjiho88/excer-site/main/"
 RAW_URL = RAW_BASE + "tools/excer_bot.py"
 KST = timezone(timedelta(hours=9))
@@ -281,6 +281,11 @@ class RoomUnreachable(KakaoError):
 
 class RoomNotFound(RoomUnreachable):
     """채팅 목록을 끝까지 훑어도 방이 없음(방 이름이 바뀜 등). 되풀이할수록 길게 쉰다(ROOM_MISS_WAIT)"""
+
+
+class RoomRenamed(RoomUnreachable):
+    """오픈채팅 주소로 연 알릴 방의 머리 이름이 설정과 비슷하지만 글자가 바뀜(방장이 이름을 고침). 이번 일은 그만두고,
+    봇이 새 이름을 설정 파일에 넣고 다시 켠다(Bot.rename_tick)"""
 
 
 class WrongPin(KakaoError):
@@ -1807,6 +1812,9 @@ class Bot:
     def remote_tick(self):
         """운영 화면의 요청을 따른다(1분마다 읽는 조종 값으로). 설정을 바꿨으면 받아 설정 파일에 넣고 다시 켤 까닭을 남기고, 새 판 받기(요청이나
         새 판 자동 받기), 다시 켜기, 시험 방에 확인 줄을 한다. 다시 켜는 것은 run_loop 가 한 바퀴 끝에서. 무엇을 했는지 한 낱말로"""
+        rn = self.rename_tick()
+        if rn:
+            return rn
         key = self.cfg.get("members_key") or ""
         if self.restart_why or not key or not hasattr(self.site, "settings") or not getattr(self, "cfg_path", ""):
             return ""
@@ -1838,6 +1846,28 @@ class Bot:
         if u.get("auto") and now.ts - float(st.get("update_check_at") or 0) >= every and now.ts - self.started >= 300:
             return self.remote_update(now, manual=False)
         return ""
+
+    def rename_tick(self):
+        """화면이 알릴 방의 지금 이름을 알려 주면(sender.renamed: 이모지만 바뀜, 또는 주소로 연 방의 글자가 바뀜) 새 이름을
+        설정 파일에 넣고 다시 켤 까닭을 남긴다(2026-12-05). 설정 파일을 쓰지 않는 run(시험 방, 시험 파일)은 setup 을 안내만"""
+        rn = getattr(self.sender, "renamed", None)
+        if not rn or self.restart_why:
+            return ""
+        self.sender.renamed = None
+        old, new = rn
+        if not new or not same_room(old, self.cfg.get("room") or "") or not same_room(old, self.room):
+            return ""
+        if not getattr(self, "cfg_path", ""):
+            self.log("알릴 방 이름이 '%s' 로 바뀐 것으로 보임. python excer_bot.py setup 으로 새 이름을 넣어 주세요" % new)
+            return ""
+        self.cfg["room"] = new
+        v = self.cfg.get("voice")
+        if isinstance(v, dict) and v.get("room") and same_room(old, v["room"]):
+            v["room"] = new                                  # 보이스룸 방을 따로 적어 두었으면 그것도
+        save_cfg(self.cfg_path, self.cfg)
+        self.log("알릴 방 이름이 바뀜: '%s' 에서 '%s' 로. 새 이름을 설정에 넣고 다시 켬" % (old, new))
+        self.restart_why = "room"
+        return "room"
 
     def remote_settings(self, now, key, sts):
         """운영 화면이 정한 설정을 받아 적용한다(바뀐 것이 있으면 설정 파일에 넣고 다시 켤 까닭을 남김). 무엇을 했는지 한 낱말로"""
@@ -3563,14 +3593,23 @@ def row_head(s):
     return re.split(r"\n|, ", s or "", maxsplit=1)[0]
 
 
-def same_room(t, room):
-    """방 이름이 같은가: 보이지 않는 글자와 공백 차이는 보지 않고, 앞뒤에 그림 글자(보이스룸 표시 같은)만 붙은 것도 같다.
-    글자나 숫자가 더 붙은 다른 방('... 시험' 같은)은 아니다"""
+def same_room_exact(t, room):
+    """방 이름이 글자 그대로 같은가: 보이지 않는 글자와 공백 차이는 보지 않고, 앞뒤에 그림 글자(보이스룸 표시 같은)만 붙은 것도 같다"""
     a, b = norm_txt(t), norm_txt(room)
     if not a or not b:
         return False
     i = a.find(b)
     return i >= 0 and not re.search(r"\w", a[:i] + a[i + len(b):])
+
+
+def same_room(t, room):
+    """방 이름이 같은가: 글자 그대로(same_room_exact)이거나, 이모지와 기호만 다른 이름(글자와 숫자의 알맹이가 같고 4자 이상).
+    방장이 철 따라 이모지를 바꿔도 같은 방이다(2026-12-05: 🌸 를 ❄️ 로 바꾸자 봇이 방을 못 찾음).
+    글자나 숫자가 더 붙은 다른 방('... 시험' 같은)은 아니다"""
+    if same_room_exact(t, room):
+        return True
+    ca, cb = text_core(t), text_core(room)
+    return len(cb) >= 4 and ca == cb
 
 
 def name_shown(t, room):
@@ -4404,6 +4443,7 @@ class AdbSender:
         self.main_room, self.room_link = cfg.get("room") or "", (cfg.get("room_link") or "").strip()   # 알릴 방과 그 오픈채팅 주소
         self.known_rooms = set(x for x in (cfg.get("room"), cfg.get("test_room")) if x)   # 이 실행에서 본 방 이름 모두(목록에서 읽은 것과 설정의 방). 머리를 못 읽은 방이 이 가운데 다른 방이면 보내지 않는다
         self.head_n, self.head_seq = None, 0                     # 알릴 방을 열 때마다 본 방 머리의 인원 수와 몇 번째인지(Bot.head_seen 이 멤버를 더 읽을지 본다)
+        self.renamed = None                                      # 알릴 방 머리 이름이 설정과 다르면 (설정 이름, 지금 이름). 봇이 설정에 넣고 다시 켠다(Bot.rename_tick)
 
     @staticmethod
     def _run(args, data=None, timeout=30):
@@ -5558,7 +5598,36 @@ class AdbSender:
             n = room_head_count(nodes)
             if n is not None:
                 self.head_n, self.head_seq = n, getattr(self, "head_seq", 0) + 1
+            self.note_name(nodes, room)
         return nodes
+
+    def head_names(self, nodes):
+        """방 칸 머리의 이름 후보: 머리 글과 이름(content-desc)의 첫 줄, '방 이름, 95명' 꼴은 앞만"""
+        return [nm for nm in (row_head(x.split("\n", 1)[0]).strip() for x in self.head_texts(nodes)) if nm]
+
+    def note_name(self, nodes, room):
+        """알릴 방을 연 화면: 머리 이름이 설정과 이모지, 기호만 다르면(same_room 의 알맹이로만 맞음) 지금 이름을 renamed 에 남긴다.
+        봇이 설정 파일에 넣고 다시 켠다(기록과 진단에 지금 이름이 나오게). 그대로이거나 못 읽으면 아무것도 하지 않는다"""
+        if getattr(self, "renamed", None):
+            return
+        for nm in self.head_names(nodes):
+            if same_room(nm, room) and not same_room_exact(nm, room):
+                self.renamed = (room, nm)
+                self.fact("방 이름의 이모지가 바뀜")
+                return
+
+    def renamed_head(self, nodes, room):
+        """주소로 연 방 화면의 머리 이름이 설정과 글자가 조금 다르면(알맹이 6자 이상, 80% 넘게 같음) 그 이름, 아니면 ''.
+        주소는 그 방 하나만 여니 방장이 이름을 고친 것으로 본다(나이 범위 82~03 을 83~04 로 같은). 방 화면(맨 아래 입력 칸)이어야 한다"""
+        import difflib
+        want = text_core(room)
+        if len(want) < 6 or not self.room_screen(nodes):
+            return ""
+        for nm in self.head_names(nodes):
+            got = text_core(nm)
+            if len(got) >= 6 and got != want and difflib.SequenceMatcher(None, want, got).ratio() >= 0.8:
+                return nm
+        return ""
 
     def _open_room(self, room):
         nodes = self.launch()
@@ -5666,6 +5735,12 @@ class AdbSender:
                     self.brief("오픈채팅 주소로 연 방", nodes, room)
                     self.fact("주소 %s %s, 방" % (kind, how))
                     return nodes
+                nm = self.renamed_head(nodes, room)
+                if nm:                                           # 주소로 연 방의 이름 글자가 바뀌었다: 새 이름을 남기고 이번 일은 그만둔다(봇이 다시 켠다)
+                    self.brief("오픈채팅 주소로 연 방(이름이 바뀜)", nodes, room)
+                    self.fact("주소 %s %s, 방 이름이 바뀜" % (kind, how))
+                    self.renamed = (room, nm)
+                    raise RoomRenamed("방 이름이 바뀐 것으로 보임: 주소로 연 방의 머리가 '%s'(설정은 '%s'). 새 이름을 설정에 넣고 다시 켭니다" % (nm, room))
                 btn = self.vpick(nodes, self.ENTER_WORDS) if self.on_kakao(nodes) and not find(nodes, cls="EditText") else None
                 if btn:
                     self.tap(btn)
@@ -8962,7 +9037,8 @@ def main(argv=None):
     bot.why = os.environ.pop(REEXEC_ENV, "")
     log("켬(판 %s): %s 방%s, %s 방식, %d초마다 %s 확인%s" % (VERSION, room, "(시험)" if a.test else "", cfg["backend"], int(cfg.get("check_sec", 20)), "시험 파일" if a.feed else "사이트",
                                                    {"settings": ", 운영 화면의 설정을 적용해 다시 켬", "update": ", 새 판으로 다시 켬", "restart": ", 운영 화면의 요청으로 다시 켬",
-                                                    "rollback": ", 옛 판으로 돌아와 다시 켬", "resume": ", 멈춤에서 다시 켬"}.get(bot.why, "")))
+                                                    "rollback": ", 옛 판으로 돌아와 다시 켬", "resume": ", 멈춤에서 다시 켬",
+                                                    "room": ", 바뀐 방 이름으로 다시 켬"}.get(bot.why, "")))
     if not a.test and not a.feed:
         bot.cfg_path = a.config                         # 운영 화면의 설정을 받아 이 파일에 넣는다(알릴 방 run 만)
     if isinstance(bot.sender, AdbSender):
@@ -9594,7 +9670,7 @@ def run_loop(bot, log, voice=None, alive_path=None):
             except Exception:
                 pass
             log("다시 켬: %s" % {"settings": "운영 화면의 설정을 적용", "update": "새 판으로", "restart": "운영 화면의 요청",
-                                  "rollback": "옛 판으로"}.get(why, why))
+                                  "rollback": "옛 판으로", "room": "바뀐 방 이름으로"}.get(why, why))
             reexec_bot(why)
         time.sleep(2)
 
