@@ -2489,22 +2489,24 @@
       /* ═══════════ 모임: 소식의 모임 글 가운데 날짜가 발행 기간 안인 것 ═══════════
          발행본(통계 자료)에는 모임이 없어, 화면을 그린 뒤 따로 읽는다(읽기만). 읽는 동안은 자리만 잡아 두고, 못 읽거나 세 건이 안 되면 구역을 숨긴다.
          예시 자료에는 붙이지 않는다. 사람 이름은 싣지 않는다(모임장은 수만 센다).
-         간 곳: 집이나 주소로 보이는 이름은 세지 않고, '자주 간 곳'에는 지도에서 고른 곳(좌표가 있는 글)만 올린다.
-         종류와 사진은 소식과 같은 규칙(assets/bung-photo.js)으로 고른다. 요일과 시간의 구간은 대화와 같은 여섯 구간이고 시작 시각으로 센다 */
+         세는 규칙은 assets/meet-stats.js 한 곳에 있다(홈의 요즘 모임과 같이 쓴다): 집이나 주소로 보이는 이름은 간 곳에서 빼고,
+         '자주 간 곳'에는 지도에서 고른 곳만, 종류와 사진은 소식과 같은 규칙으로, 요일과 시간은 대화와 같은 여섯 구간에 시작 시각으로 */
       const MEET_CAT = encodeURIComponent("벙 소식"), MEET_DATE = encodeURIComponent("meta->>date");
-      const PLACE_PRIVATE = /(로|길)\s*\d|\d+(-\d+)?번지|\d+\s*(동|호|층)(\s|$)|^(서울|경기|인천)\s|(^|\s)집$|우리\s?집|네\s?집|님\s?집|자택|자취|숙소|아지트|주소|빌$|빌라|빌리지|아파트|오피스텔|맨션|하우스|레지던스|원룸/;
-      const placeKey = (v) => String(v == null ? "" : v).toLowerCase().replace(/[\s()[\]{}.,\u00B7\-_/'"!?~]+/g, "");
       const meetCache = {};
-      let meetTok = 0, bungPhotoP = null;
-      function loadBungPhoto() {
-        if (window.BUNGPHOTO) return Promise.resolve();
-        if (!bungPhotoP) bungPhotoP = new Promise((res) => {
+      let meetTok = 0, meetLibsP = null;
+      /* 모임 집계(assets/meet-stats.js: 홈과 같이 쓰는 규칙)와 사진 규칙(assets/bung-photo.js)을 모임 글이 있을 때만 한 번 싣는다.
+         사진 규칙을 못 읽으면 종류 칸만 빠지고, 집계 파일을 못 읽으면 구역을 숨긴다 */
+      function loadScript(src) {
+        return new Promise((res) => {
           const sc = document.createElement("script");
-          sc.src = "assets/bung-photo.js?v=7"; sc.async = true;
-          sc.onload = res; sc.onerror = res;   // 못 읽어도 나머지는 그린다(종류 칸만 빠진다)
+          sc.src = src; sc.onload = res; sc.onerror = res;
           document.head.appendChild(sc);
         });
-        return bungPhotoP;
+      }
+      function loadMeetLibs() {
+        if (!meetLibsP) meetLibsP = (window.BUNGPHOTO ? Promise.resolve() : loadScript("assets/bung-photo.js?v=7"))
+          .then(() => (window.MEETSTATS ? null : loadScript("assets/meet-stats.js?v=1")));
+        return meetLibsP;
       }
       async function fetchMeets(from, to) {
         const key = from + "~" + to;
@@ -2525,46 +2527,6 @@
         meetCache[key] = rows;
         return rows;
       }
-      function meetStats(rows) {
-        const now = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16);   // 한국 시간 "YYYY-MM-DDTHH:MM"
-        const hosts = new Set(), places = new Map(), kinds = new Map(), B = window.BUNGPHOTO;
-        const grid = WEEK_KO.map(() => RM.BANDS6.map(() => 0));
-        let n = 0, attend = 0, sized = 0;
-        rows.forEach((p) => {
-          const m = p && p.meta && typeof p.meta === "object" ? p.meta : null;
-          if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(m.date || "")) return;
-          const hm = /^\d{2}:\d{2}$/.test(m.time || "") ? m.time : "";
-          if (m.date + "T" + (hm || "00:00") > now) return;   // 아직 시작하지 않은 모임
-          n += 1;
-          const a = String(p.author || "").trim();
-          if (a) hosts.add(a);
-          const ac = Number(p.attend_count);
-          if (p.attend_count != null && ac > 0) { attend += ac; sized += 1; }
-          if (hm) {
-            const h = +hm.slice(0, 2), b = RM.BANDS6.findIndex((x) => x.hours.indexOf(h) >= 0);
-            if (b >= 0) grid[RM.weekdayOf(m.date)][b] += 1;
-          }
-          const pl = String(m.place || "").trim(), pk = pl && !PLACE_PRIVATE.test(pl) ? placeKey(pl) : "";
-          if (pk) {
-            let e = places.get(pk);
-            if (!e) places.set(pk, (e = { n: 0, names: {}, geo: false }));
-            e.n += 1; e.names[pl] = (e.names[pl] || 0) + 1;
-            if (m.lat != null && m.lng != null && isFinite(Number(m.lat)) && isFinite(Number(m.lng))) e.geo = true;
-          }
-          if (B) {
-            let nm = "", lb = "";
-            try { nm = B.name(p, m) || ""; lb = nm ? B.label(nm) || "" : ""; } catch (e) {}
-            if (nm && lb) { let e = kinds.get(lb); if (!e) kinds.set(lb, (e = { label: lb, n: 0, img: nm })); e.n += 1; }
-          }
-        });
-        const byN = (x, y) => y.n - x.n || String(x.label || x.name).localeCompare(String(y.label || y.name), "ko");
-        const kindList = [...kinds.values()].sort(byN);
-        const placeList = [...places.values()].filter((e) => e.geo && e.n >= 2)
-          .map((e) => ({ n: e.n, name: Object.keys(e.names).sort((x, y) => e.names[y] - e.names[x] || x.length - y.length)[0] })).sort(byN);
-        let gmx = 0, best = null;
-        grid.forEach((row, w) => row.forEach((v, b) => { if (v > gmx) { gmx = v; best = [w, b]; } }));
-        return { n, attend, sized, hosts: hosts.size, placeN: places.size, kindN: kinds.size, kinds: kindList, places: placeList, grid, gmx, best };
-      }
       function meetDone() { safe("jump", renderJump); safe("note", renderDataNote); }
       async function renderMeet() {
         const st = state.data, sec = $("secMeet"), pair = $("pairWrap"), tok = ++meetTok;
@@ -2578,8 +2540,8 @@
         let rows = null;
         try { rows = await fetchMeets(st.range.from, st.range.to); } catch (e) { rows = null; }
         if (tok !== meetTok) return;   // 그사이 다른 발행본을 골랐다
-        if (rows && rows.length) { await loadBungPhoto(); if (tok !== meetTok) return; }
-        const ms = rows && rows.length ? meetStats(rows) : null;
+        if (rows && rows.length) { await loadMeetLibs(); if (tok !== meetTok) return; }
+        const ms = rows && rows.length && window.MEETSTATS ? window.MEETSTATS.compute(rows) : null;
         if (!ms || ms.n < 3) { off(); meetDone(); return; }
         state.meet = ms;
         $("meetH").textContent = `모임 ${nf(ms.n)}번`;
