@@ -134,10 +134,13 @@
        흰 칸은 적는 칸, 보랏빛 칸은 머리, 그보다 옅은 칸은 셈해서 나오는 칸이다.
        틀 고정: 머리 줄(차수, 금액, 결제)과 이름 칸, 보낼 금액 칸은 표 안에서 스크롤해도 제자리에 남는다.
        머리 줄이 붙는 자리(--t)와 바닥 줄이 붙는 자리(--b)는 줄 높이를 재서 넣는다(measureSheet).
-       칸 폭은 --c-name, --c-round, --c-pay 셋으로 정한다. 표의 높이는 화면 높이에서 --sheet-off 를 뺀 만큼까지(첫 화면에서 표가 끝까지 보이게),
+       칸 폭은 --c-name, --c-round, --c-pay 셋으로 정한다. 가운데 칸(차수, 추가와 차감)은 모두 같은 폭이고 --c-round 는 그 가장 좁은 폭이다.
+       가운데 칸이 이름 칸과 보낼 금액 칸 사이에 다 들어가면 남는 폭을 고르게 나누고, 다 들어가지 않으면 들어가는 수만큼이 그 사이를
+       꼭 채우게 스크립트가 폭을 맞춘다(fitCols). 그래야 끝의 칸이 고정된 칸 밑에 반쯤 걸치지 않는다.
+       표의 높이는 화면 높이에서 --sheet-off 를 뺀 만큼까지(첫 화면에서 표가 끝까지 보이게),
        화면이 낮아도 --sheet-min 아래로는 줄이지 않는다. 그보다 줄이 많으면 표 안에서 스크롤한다.
        --sheet-off 는 스크립트가 재서 넣는다(fitSheet). 여기 적힌 값은 그 전의 어림값이다 */
-    .sheet-card { --c-name: 150px; --c-round: 110px; --c-adj: 112px; --c-pay: 132px; --row: 42px; --sheet-off: calc(var(--nav-h) + 260px); --sheet-min: 300px; padding: 0; overflow: hidden; }
+    .sheet-card { --c-name: 150px; --c-round: 110px; --c-pay: 132px; --row: 42px; --sheet-off: calc(var(--nav-h) + 260px); --sheet-min: 300px; padding: 0; overflow: hidden; }
     .sheet-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; padding: 10px 14px; }
     .sheet-bar .card-title { font-size: 16px; }
     .sheet-bar .card-art { width: 40px; height: 40px; border-radius: 12px; }
@@ -147,10 +150,9 @@
     .sheet-card .bung-pick { margin: 0 14px 12px; }
     .sheet-wrap { overflow: auto; max-height: calc(100vh - var(--sheet-off)); border-block: 1px solid var(--line-strong); background: var(--surface); scroll-padding-inline: var(--c-name) var(--c-pay); }
     @supports (height: 100dvh) { .sheet-wrap { max-height: max(var(--sheet-min), calc(100dvh - var(--sheet-off))); } }
-    .sheet { width: 100%; min-width: calc(var(--c-name) + var(--n, 1) * var(--c-round) + var(--a, 0) * var(--c-adj) + var(--c-pay)); table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+    .sheet { width: 100%; min-width: calc(var(--c-name) + (var(--n, 1) + var(--a, 0)) * var(--c-round) + var(--c-pay)); table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
     .sheet .c-name { width: var(--c-name); }
     .sheet .c-pay { width: var(--c-pay); }
-    .sheet .c-adj { width: var(--c-adj); }
     .sheet th, .sheet td { position: relative; height: var(--row); padding: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); font-weight: 500; text-align: center; vertical-align: middle; }
     .sheet tr > :first-child { position: sticky; left: 0; z-index: 2; border-right-color: var(--line-strong); }
     .sheet tr > :nth-last-child(2) { border-right: 0; }
@@ -162,6 +164,11 @@
     .sheet tfoot tr:first-child > * { border-top: 1px solid var(--line-strong); }
     .sheet tfoot tr:last-child > * { border-bottom: 0; }
     .sheet tr[hidden] { display: none; }
+    /* 표가 옆으로 더 있을 때: 가려진 쪽의 고정된 칸 가장자리에 그림자를 둔다(왼쪽은 l, 오른쪽은 r. syncEdges 가 적는다).
+       칸의 그림자는 둘을 겹쳐 쓴다: 고른 칸의 테두리(--sh-ring)와 이 가장자리 그림자(--sh-edge). 칸 밖으로 요소를 내밀지 않는다(칸의 폭을 재는 값이 달라진다) */
+    .sheet th, .sheet td { box-shadow: var(--sh-ring, 0 0 0 0 transparent), var(--sh-edge, 0 0 0 0 transparent); }
+    .sheet-wrap[data-more*="l"] .sheet tr > :first-child { --sh-edge: 8px 0 8px -7px rgba(46, 26, 84, 0.34); }
+    .sheet-wrap[data-more*="r"] .sheet tr > :last-child { --sh-edge: -8px 0 8px -7px rgba(46, 26, 84, 0.34); }
     /* 바닥 줄(인원, 1인)은 넓은 화면에서만 붙여 둔다. 폰에서는 줄이 보일 자리를 더 남긴다 */
     @media (min-width: 861px) {
       .sheet tfoot th, .sheet tfoot td { position: sticky; bottom: var(--b, 0px); z-index: 3; }
@@ -173,7 +180,7 @@
     .sheet .sh-paycol { color: var(--brand); font-size: 13px; font-weight: 700; }
     .sheet .sh-lab { padding: 4px 6px 4px 10px; color: var(--ink-2); font-size: 13px; font-weight: 600; line-height: 1.3; text-align: left; }
     .sheet .sh-lab small { display: block; font-size: 11px; font-weight: 500; }
-    .sheet td:focus-within, .sheet th:focus-within { box-shadow: inset 0 0 0 2px var(--brand); }
+    .sheet td:focus-within, .sheet th:focus-within { --sh-ring: inset 0 0 0 2px var(--brand); }
     /* 칸 안의 입력: 테두리 없이 칸을 꽉 채운다. 고른 칸은 칸 테두리가 보랏빛으로 바뀐다 */
     .sh-in { display: block; width: 100%; height: calc(var(--row) - 1px); margin: 0; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; outline: none; -webkit-appearance: none; appearance: none; }
     .sh-in::placeholder { color: #8C8492; font-size: 13px; font-weight: 500; }
@@ -207,11 +214,20 @@
     /* 추가와 차감 칸(필요할 때만 펼친다): 사람마다 부호 단추와 금액. 사유나 차수를 따로 고른 항목, 두 건 이상은 건수만 보이고 누르면 아래 선택 항목이 열린다 */
     .sh-adjopen { display: block; width: 100%; min-height: 22px; color: var(--ink-2); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
     .sh-adjopen[hidden] { display: none; }
+    /* 칸이 펼쳐져 있으면 이 단추는 없앤다. 다만 표가 옆으로 밀리는 동안에는(s) 자리를 남겨 두고, 그 칸이 오른쪽에 가려져 있을 때(r) 보인다. 누르면 그 칸으로 데려간다.
+       자리를 남겨 두는 까닭: 밀 때마다 단추가 생겼다 없어지면 머리 글자가 위아래로 움직인다 */
+    .sheet.has-adj .sh-adjopen { display: none; }
+    .sheet-wrap[data-more*="s"] .sheet.has-adj .sh-adjopen:not([hidden]) { display: block; visibility: hidden; }
+    .sheet-wrap[data-more*="r"] .sheet.has-adj .sh-adjopen:not([hidden]), .sheet-wrap[data-more*="s"] .sheet.has-adj .sh-adjopen:not([hidden]):focus { visibility: visible; }
     .sh-adj { display: flex; align-items: center; }
     .sh-sg { flex: none; width: 30px; height: calc(var(--row) - 1px); color: var(--brand); font-size: 15px; font-weight: 700; cursor: pointer; }
     .sh-sg.is-minus { color: var(--danger); }
-    .sh-adj .sh-in { padding-left: 0; }
-    .sh-adjm { display: grid; justify-items: end; align-content: center; width: 100%; min-height: calc(var(--row) - 1px); padding: 0 8px; line-height: 1.2; cursor: pointer; }
+    .sheet .sh-adj .sh-in { padding-left: 0; text-overflow: ellipsis; }
+    /* 금액이 칸보다 길 때(fitAdj 가 재서 붙인다): 부호 단추를 좁히고 자간을 줄인다. 글씨 크기는 건드리지 않는다(폰은 입력 글씨가 16px 아래로 내려가면 화면이 확대된다) */
+    .sh-adj.is-long .sh-sg { width: 12px; font-size: 12px; }
+    .sheet .sh-adj.is-long .sh-in { padding-right: 2px; letter-spacing: -0.05em; }
+    .sh-ruler { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre; pointer-events: none; }
+    .sh-adjm { display: grid; justify-items: end; align-content: center; width: 100%; min-height: calc(var(--row) - 1px); padding: 0 8px; overflow: hidden; line-height: 1.2; cursor: pointer; }
     .sh-adjm b { font-size: 14px; font-weight: 700; }
     .sh-adjm small { color: var(--ink-2); font-size: 11px; font-weight: 600; }
     /* 셈해서 나오는 칸: 보낼 금액, 총 비용, 인원, 1인 */
@@ -276,12 +292,20 @@
       .pay-fields > :nth-child(2) { border-right: 0; }
       .pay-fields > :nth-child(n + 3) { grid-column: 1 / -1; border-top: 1px solid var(--line); border-right: 0; }
     }
+    /* 중간 폭(접는 폰, 눕힌 폰, 좁힌 창): 넓은 화면의 칸 폭으로는 가운데 칸이 하나밖에 들어가지 않는다. 이름 칸과 가운데 칸의 가장 좁은 폭을 줄여 둘은 들어가게 한다 */
+    @media (max-width: 767px) { .sheet-card { --c-name: 120px; --c-round: 84px; } }
     @media (max-width: 480px) {
-      .sheet-card { --c-name: 108px; --c-round: 78px; --c-adj: 92px; --c-pay: 90px; --row: 40px; margin-inline: -12px; }
+      .sheet-card { --c-name: 108px; --c-round: 78px; --c-pay: 90px; --row: 40px; margin-inline: -12px; }
       .sheet .sh-amt { padding-inline: 5px; letter-spacing: -0.01em; }
       .sheet .sh-due, .sheet .sh-total, .sheet .sh-fin { padding-inline: 6px; }
       .sh-due b, .sh-total b, .sh-fin b { font-size: 14px; letter-spacing: -0.01em; }
       .sh-due b.is-long, .sh-total b.is-long { font-size: 12px; }
+      /* 폰의 가운데 칸은 76px 까지 좁아진다: 부호 단추와 다섯 자리 금액이 그 안에 들어가게(단추는 좁히되 누르는 자리는 금액 쪽으로 넓힌다) */
+      .sh-sg { position: relative; z-index: 1; width: 18px; }
+      .sh-sg::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: -6px; }
+      .sheet .sh-adj .sh-in { padding-right: 3px; letter-spacing: -0.03em; }
+      .sh-adjm { padding-inline: 5px; }
+      .sh-adjm b { font-size: 13px; }
       .sheet-tools .text-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       .sheet-tools .text-btn { justify-content: center; min-width: 40px; }
     }
@@ -1887,7 +1911,7 @@
             <th scope="col" class="sh-round"><span class="sh-rhead"><span class="sh-rn">${no}차</span>${multi ? `<button class="sh-x" type="button" data-action="del-round" data-round-id="${id}" aria-label="${no}차 삭제">×</button>` : ""}</span>${multi || r.name ? `<input class="sh-in sh-rname" type="text" placeholder="예: 고기집" autocomplete="off" aria-label="${no}차 이름" value="${escapeHTML(r.name)}" data-field="round-name" data-round-id="${id}" />` : ""}</th>`)}
 ${adj ? `
             <th scope="col" class="sh-round"><span class="sh-rhead"><span class="sh-rn">추가와 차감</span>${state.adjustments.length ? "" : `<button class="sh-x" type="button" data-action="adjcol-close" aria-label="추가와 차감 칸 닫기">×</button>`}</span></th>` : ""}
-            <th scope="col" class="sh-paycol">보낼 금액${adj ? "" : `<button class="sh-adjopen" type="button" data-action="adjcol-open" hidden>＋ 추가와 차감</button>`}</th>
+            <th scope="col" class="sh-paycol">보낼 금액<button class="sh-adjopen" type="button" data-action="adjcol-open" hidden>＋ 추가와 차감</button></th>
           </tr>
           <tr>
             <th scope="row" class="sh-lab">금액</th>${each((r, no, id) => `
@@ -1918,6 +1942,7 @@ ${blank}
         </tfoot>`;
       table.style.setProperty("--n", String(state.rounds.length));
       table.style.setProperty("--a", adj ? "1" : "0");
+      table.classList.toggle("has-adj", adj);
       table.dataset.sig = sheetSig();
       wrap.scrollLeft = sx; wrap.scrollTop = sy;
       syncSheet(true);
@@ -1933,6 +1958,7 @@ ${blank}
     function measureSheet() {
       const table = $("sheet"), wrap = $("sheetWrap");
       if (!table.tHead || !table.tFoot) return;
+      fitCols();
       let top = 0;
       [...table.tHead.rows].forEach((tr) => { tr.style.setProperty("--t", top + "px"); top += Math.floor(tr.getBoundingClientRect().height); });
       let bottom = 0;
@@ -1940,6 +1966,66 @@ ${blank}
       // 칸으로 초점이 옮겨 갈 때 붙어 있는 줄에 가리지 않게
       wrap.style.scrollPaddingTop = top + "px";
       wrap.style.scrollPaddingBottom = (getComputedStyle(table.tFoot.rows[0].cells[1]).position === "sticky" ? bottom : 0) + "px";
+    }
+
+    /* 가운데 칸의 폭: 가운데 칸(차수, 추가와 차감)이 이름 칸과 보낼 금액 칸 사이에 다 들어가지 않으면, 들어가는 수만큼이 그 사이를 꼭 채우게 맞춘다.
+       스타일의 폭 그대로 두면 끝의 칸이 고정된 칸 밑에 반쯤 걸쳐서, 걸친 칸의 글자가 옆 칸의 것처럼 읽힌다(부호가 보낼 금액 앞에 붙어 보인다).
+       사이의 폭은 재서 구한다: 스타일의 칸 폭이나 화면 폭, 카드의 여백이 바뀌어도 따라간다. 다 들어갈 때는 손대지 않는다(남는 폭은 표가 고르게 나눈다) */
+    function fitCols() {
+      const table = $("sheet"), wrap = $("sheetWrap"), head = table.tHead && table.tHead.rows[0];
+      if (!head || head.cells.length < 3) return;
+      const cells = head.cells, mid = cells.length - 2;
+      const base = parseFloat(getComputedStyle(wrap).getPropertyValue("--c-round"));   // 스타일이 정한 가장 좁은 폭(표에 덮어쓴 값이 아니라 카드의 값)
+      const room = wrap.clientWidth - cells[0].getBoundingClientRect().width - cells[cells.length - 1].getBoundingClientRect().width;
+      let w = "";
+      if (base > 0 && room >= base && mid * base > room + 0.5) w = (Math.round((room / Math.floor((room + 0.5) / base)) * 100) / 100) + "px";
+      if (table.style.getPropertyValue("--c-round") !== w) {
+        if (w) table.style.setProperty("--c-round", w); else table.style.removeProperty("--c-round");
+        // 폭이 바뀌었으면 밀어 둔 자리도 칸의 경계에 맞춘다
+        const step = parseFloat(w);
+        if (step > 0 && wrap.scrollLeft > 0) wrap.scrollLeft = Math.round(wrap.scrollLeft / step) * step;
+      }
+      fitAdj(true);
+      syncEdges();
+    }
+
+    /* 옆으로 더 있는지: 표가 옆으로 밀리면 s, 왼쪽에 가려진 칸이 있으면 l, 오른쪽이면 r 을 적는다(그림자와 '추가와 차감' 단추가 이것을 본다) */
+    function syncEdges() {
+      const wrap = $("sheetWrap"), max = wrap.scrollWidth - wrap.clientWidth;
+      const more = max > 1 ? "s" + (wrap.scrollLeft > 1 ? "l" : "") + (wrap.scrollLeft < max - 1 ? "r" : "") : "";
+      if (wrap.dataset.more !== more) wrap.dataset.more = more;
+    }
+
+    /* 추가와 차감 금액이 칸에 다 보이는지: 넘치면 부호 단추를 좁히고 자간을 줄인다(is-long). 그래도 넘치면 말줄임으로 보인다(숫자가 잘려 다른 금액처럼 보이지 않게).
+       글자 수로 어림하지 않고, 같은 글꼴을 입힌 보이지 않는 자로 글자 폭을 잰다: 칸 폭과 글꼴이 바뀌어도 맞는다(폰은 입력 글씨가 16px 로 커진다).
+       값과 칸 폭이 그대로인 칸은 다시 재지 않는다. 글꼴이나 칸 폭이 바뀌었을 수 있을 때는 again 을 주어 모두 다시 잰다 */
+    let adjRuler = null;
+    function fitAdj(again) {
+      const list = [...$("sheet").querySelectorAll('[data-field="sheet-adj"]')];
+      if (!list.length) return;
+      const todo = list.filter((inp) => {
+        const key = inp.value + "|" + inp.closest("td").clientWidth;
+        if (!again && inp._fit === key) return false;
+        inp._fit = key;
+        return true;
+      });
+      if (!todo.length) return;
+      if (!adjRuler) {
+        adjRuler = document.createElement("span");
+        adjRuler.className = "sh-ruler";
+        adjRuler.setAttribute("aria-hidden", "true");
+        $("sheetWrap").after(adjRuler);
+      }
+      todo.forEach((inp) => {
+        const box = inp.parentNode;
+        box.classList.remove("is-long");
+        if (!inp.value) return;
+        const cs = getComputedStyle(inp);
+        ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontVariantNumeric", "fontFeatureSettings", "letterSpacing"].forEach((k) => { adjRuler.style[k] = cs[k]; });
+        adjRuler.textContent = inp.value;
+        const need = adjRuler.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+        if (need > inp.clientWidth + 0.5) box.classList.add("is-long");
+      });
     }
 
     /* 표의 높이: 첫 화면에서 표가 끝까지 보이게, 표 위아래에 놓인 것들의 높이를 재서 화면 높이에서 뺄 값(--sheet-off)을 넣는다.
@@ -2040,7 +2126,7 @@ ${blank}
       setCell($("shPerAll"), named
         ? (c.totalAmount && c.perPerson.uniform ? `<b>${formatWon(c.perPerson.value)}</b>` : "")
         : (q ? `<b>${formatWon(q.per)}</b>` : ""));
-      if (flipped) measureSheet();
+      if (flipped) measureSheet(); else fitAdj();
     }
 
     /* 한 사람의 추가와 차감 칸. 전체 차수 한 건(또는 아직 없음)이면 부호 단추와 금액 칸으로 바로 고치고,
@@ -3496,11 +3582,13 @@ ${blank}
       fitSheet();
       window.addEventListener("resize", fitSheet);
       if ("ResizeObserver" in window) {
-        new ResizeObserver(() => measureSheet()).observe(sheet);
+        const sized = new ResizeObserver(() => measureSheet());
+        sized.observe(sheet); sized.observe($("sheetWrap"));   // 표가 가장 좁은 폭에 걸려 있으면 화면 폭이 바뀌어도 표의 크기는 그대로다. 표를 싼 틀도 지켜본다
         const around = new ResizeObserver(() => fitSheet());
         [".cover", ".sheet-bar", "#bungPick", "#recentWrap", ".sheet-form"].forEach((q) => { const el = document.querySelector(q); if (el) around.observe(el); });
       } else window.addEventListener("resize", measureSheet);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measureSheet(); fitSheet(); });
+      $("sheetWrap").addEventListener("scroll", syncEdges, { passive: true });
 
       /* 개인별 추가와 차감 */
       $("addAdjBtn").addEventListener("click", () => {
