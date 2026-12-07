@@ -37,62 +37,43 @@
        정산기 v2 페이지 전용 스타일
        ============================================================ */
 
-    /* ── 레이아웃: 좌 입력 / 우 결과(sticky) ── */
-    .calc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 416px; gap: 18px; align-items: start; }
-    .calc-inputs { display: grid; gap: 14px; min-width: 0; }
-    .calc-results { position: sticky; top: calc(var(--nav-h) + 14px); display: grid; gap: 12px; min-width: 0; max-height: calc(100vh - var(--nav-h) - 28px); max-height: calc(100dvh - var(--nav-h) - 28px); overflow-y: auto; align-content: start; }   /* 결과 열이 화면보다 길면 안에서 스크롤 — 왼쪽 열을 다 내리기 전엔 아래 버튼이 안 보이던 것 */
+    /* ── 레이아웃(156차) ──
+       폰: 정산 카드(금액, 함께한 사람), 보내기 카드, 선택 항목이 위에서 아래로 한 줄.
+       넓은 화면: 왼쪽에 정산 카드와 선택 항목, 오른쪽에 보내기 카드(내려도 따라온다).
+       옆으로 미는 칸이나 화면 크기를 재서 맞추는 칸은 두지 않는다. 칸은 폭이 모자라면 줄을 바꿔 흐른다 */
+    .calc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+    .calc-main { display: grid; gap: 16px; min-width: 0; }
+    .calc-results { position: sticky; top: calc(var(--nav-h) + 14px); display: grid; gap: 12px; min-width: 0; max-height: calc(100vh - var(--nav-h) - 28px); max-height: calc(100dvh - var(--nav-h) - 28px); overflow-y: auto; align-content: start; }
     #resultArea { scroll-margin-top: 4px; }
-    /* 단계 레일로 뛰면 제목이 상단 바에 가려진다 */
-    .card-title[id] { scroll-margin-top: 10px; }
+    @media (max-width: 1023px) {
+      .calc-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .calc-main { display: contents; }
+      .calc-results { position: static; max-height: none; overflow: visible; order: 1; }
+      .calc-main > .more, .calc-main > .helper-row { order: 2; }
+    }
 
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
-    .card-title { margin: 0; font-size: 17px; letter-spacing: -0.035em; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--ink); }
-    /* 겨울 그림(calc-*): 눈사람(함께한 사람)은 정산표 머리의 타일, 종이비행기(결과 공유)는 결과가 준비됐다는 안내 줄에 붙는다.
-       그림을 못 읽으면 img 의 onerror 가 그림을 뺀다. 장부와 지갑 그림은 표로 바꾸며 이 화면에서는 자리가 없어졌다(양식 줄의 머리는 선 아이콘. 이용 안내의 정산 장에서는 쓴다) */
-    .kakao-tip { position: relative; }
-    .card-art { width: 44px; height: 44px; border-radius: 13px; box-shadow: 0 0 0 1px rgba(75, 42, 130, 0.08); }
-    .card-note { margin: 12px 0 0; color: var(--gray); font-size: var(--fs-sm); line-height: 1.6; font-weight: 600; }
-    .card-note b { color: var(--ink-2); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .card-note { margin: 10px 0 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; font-weight: 500; }
+    .card-head .card-note { flex: 1 1 220px; margin: 0; }
+    .card-note b { color: var(--ink); }
+    .sample-tag { margin: 0; padding: 9px 16px; border-bottom: 1px solid var(--line); border-radius: var(--r-md) var(--r-md) 0 0; background: var(--gold-soft); color: var(--ink); font-size: var(--fs-caption); font-weight: 600; }
+    .sample-tag[hidden] { display: none; }
 
-    /* ── 접어 둔 선택 항목 ──
-       입력 칸이 여섯 덩이나 보이면 어디부터 채워야 할지 알기 어렵다.
-       꼭 필요한 셋만 펼쳐 두고, 나머지는 필요할 때만 열도록 접는다. */
-    .sample-tag { margin: 0 0 10px; padding: 8px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); color: var(--ink-2); font-size: var(--fs-caption); font-weight: 600; }
-    .fold-label {
-      display: flex; align-items: center; gap: 10px; margin: 10px 2px 0;
-      color: var(--gray); font-size: var(--fs-micro); font-weight: 600;
-    }
-    .fold-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-    .fold-card { padding: 0; overflow: hidden; }
-    .fold-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 15px clamp(16px, 2.2vw, 22px); min-height: 56px; cursor: pointer;
-      list-style: none; transition: background 0.16s var(--ease);
-    }
-    .fold-head::-webkit-details-marker { display: none; }
-    .fold-head:hover { background: var(--offwhite); }
-    .fold-head .card-title { font-size: 15px; }
-    .fold-note { color: var(--gray); font-size: var(--fs-caption); font-weight: 700; }
-    .fold-mark {
-      flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center;
-      background: var(--offwhite); color: var(--ink-2); font-size: 11px; font-weight: 700;
-      transition: transform 0.18s var(--ease);
-    }
-    .fold-mark::before { content: "▼"; }
-    .fold-card[open] .fold-mark { transform: rotate(180deg); }
-    .fold-card[open] .fold-head { border-bottom: 1px solid var(--line); }
-    .fold-body { padding: 16px clamp(16px, 2.2vw, 22px) clamp(16px, 2.2vw, 22px); }
-    .fold-body > .card-head { margin-bottom: 12px; }
-    /* 좁은 화면에서는 제목과 요약이 서로 밀어내며 어색하게 줄바꿈된다 — 위아래로 쌓는다 */
-    @media (max-width: 560px) {
-      .fold-head {
-        display: grid; grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: "title mark" "note mark"; row-gap: 3px; align-items: center;
-      }
-      .fold-head .card-title { grid-area: title; }
-      .fold-note { grid-area: note; }
-      .fold-mark { grid-area: mark; }
-    }
+    /* ── 선택 항목: 한 장의 카드에 한 줄씩. 누르면 그 자리에서 펼쳐진다. 접힌 줄에는 들어 있는 것을 짧게 적는다 ── */
+    .more { padding: 0; overflow: hidden; }
+    .more-item + .more-item { border-top: 1px solid var(--line); }
+    .more-item[hidden] { display: none; }
+    .more-head { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 16px; cursor: pointer; list-style: none; }
+    .more-head::-webkit-details-marker { display: none; }
+    .more-head::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 3px 4px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform 0.18s var(--ease); }
+    .more-item[open] > .more-head::after { margin-bottom: -4px; transform: rotate(-135deg); }
+    @media (hover: hover) and (pointer: fine) { .more-head:hover { background: #FBFAF8; } }
+    .more-t { flex: none; color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+    .more-n { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--ink-2); font-size: 14px; font-weight: 500; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+    .more-body { padding: 2px 16px 18px; }
+    .meta-fields { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 10px; }
+    .meta-fields label { display: grid; gap: 6px; color: var(--ink-2); font-size: 14px; font-weight: 600; }
+    @media (max-width: 480px) { .meta-fields { grid-template-columns: minmax(0, 1fr); } }
 
     /* ── 폼 ── */
     .field-hint { color: var(--ink-2); font-size: var(--fs-caption); line-height: 1.5; font-weight: 500; }
@@ -130,201 +111,156 @@
     .group-del:hover { color: var(--danger); }
     .fav-empty { margin-top: 11px; color: var(--gray); font-size: 13px; font-weight: 600; line-height: 1.5; }
 
-    /* ── 정산표: 사람이 줄, 차수가 칸. 엑셀 양식처럼 칸에 바로 적고, 같은 표에서 사람마다 보낼 금액을 본다 ──
-       흰 칸은 적는 칸, 보랏빛 칸은 머리, 그보다 옅은 칸은 셈해서 나오는 칸이다.
-       틀 고정: 머리 줄(차수, 금액, 결제)과 이름 칸, 보낼 금액 칸은 표 안에서 스크롤해도 제자리에 남는다.
-       머리 줄이 붙는 자리(--t)와 바닥 줄이 붙는 자리(--b)는 줄 높이를 재서 넣는다(measureSheet).
-       칸 폭은 --c-name, --c-round, --c-pay 셋으로 정한다. 가운데 칸(차수, 추가와 차감)은 모두 같은 폭이고 --c-round 는 그 가장 좁은 폭이다.
-       가운데 칸이 이름 칸과 보낼 금액 칸 사이에 다 들어가면 남는 폭을 고르게 나누고, 다 들어가지 않으면 들어가는 수만큼이 그 사이를
-       꼭 채우게 스크립트가 폭을 맞춘다(fitCols). 그래야 끝의 칸이 고정된 칸 밑에 반쯤 걸치지 않는다.
-       표의 높이는 화면 높이에서 --sheet-off 를 뺀 만큼까지(첫 화면에서 표가 끝까지 보이게),
-       화면이 낮아도 --sheet-min 아래로는 줄이지 않는다. 그보다 줄이 많으면 표 안에서 스크롤한다.
-       --sheet-off 는 스크립트가 재서 넣는다(fitSheet). 여기 적힌 값은 그 전의 어림값이다 */
-    .sheet-card { --c-name: 150px; --c-round: 110px; --c-pay: 132px; --row: 42px; --sheet-off: calc(var(--nav-h) + 260px); --sheet-min: 300px; padding: 0; overflow: hidden; }
-    .sheet-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; padding: 10px 14px; }
-    .sheet-bar .card-title { font-size: 16px; }
-    .sheet-bar .card-art { width: 40px; height: 40px; border-radius: 12px; }
-    .sheet-tools { display: flex; align-items: center; gap: 4px 6px; margin-left: auto; }
-    .sheet-tools .text-btn { color: var(--danger); }
-    .sheet-tools .text-btn:disabled { color: var(--gray-2); cursor: default; text-decoration: none; }
-    .sheet-card .bung-pick { margin: 0 14px 12px; }
-    .sheet-wrap { overflow: auto; max-height: calc(100vh - var(--sheet-off)); border-block: 1px solid var(--line-strong); background: var(--surface); scroll-padding-inline: var(--c-name) var(--c-pay); }
-    @supports (height: 100dvh) { .sheet-wrap { max-height: max(var(--sheet-min), calc(100dvh - var(--sheet-off))); } }
-    .sheet { width: 100%; min-width: calc(var(--c-name) + (var(--n, 1) + var(--a, 0)) * var(--c-round) + var(--c-pay)); table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
-    .sheet .c-name { width: var(--c-name); }
-    .sheet .c-pay { width: var(--c-pay); }
-    .sheet th, .sheet td { position: relative; height: var(--row); padding: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); font-weight: 500; text-align: center; vertical-align: middle; }
-    .sheet tr > :first-child { position: sticky; left: 0; z-index: 2; border-right-color: var(--line-strong); }
-    .sheet tr > :nth-last-child(2) { border-right: 0; }
-    .sheet tr > :last-child { position: sticky; right: 0; z-index: 2; border-right: 0; border-left: 1px solid var(--line-strong); }
-    .sheet thead th, .sheet thead td { position: sticky; top: var(--t, 0px); z-index: 3; }
-    .sheet thead tr > :first-child, .sheet thead tr > :last-child { z-index: 4; }
-    .sheet thead tr:last-child > * { border-bottom-color: var(--line-strong); }
-    .sheet tbody tr:last-child > * { border-bottom: 0; }
-    .sheet tfoot tr:first-child > * { border-top: 1px solid var(--line-strong); }
-    .sheet tfoot tr:last-child > * { border-bottom: 0; }
-    .sheet tr[hidden] { display: none; }
-    /* 표가 옆으로 더 있을 때: 가려진 쪽의 고정된 칸 가장자리에 그림자를 둔다(왼쪽은 l, 오른쪽은 r. syncEdges 가 적는다).
-       칸의 그림자는 둘을 겹쳐 쓴다: 고른 칸의 테두리(--sh-ring)와 이 가장자리 그림자(--sh-edge). 칸 밖으로 요소를 내밀지 않는다(칸의 폭을 재는 값이 달라진다) */
-    .sheet th, .sheet td { box-shadow: var(--sh-ring, 0 0 0 0 transparent), var(--sh-edge, 0 0 0 0 transparent); }
-    .sheet-wrap[data-more*="l"] .sheet tr > :first-child { --sh-edge: 8px 0 8px -7px rgba(46, 26, 84, 0.34); }
-    .sheet-wrap[data-more*="r"] .sheet tr > :last-child { --sh-edge: -8px 0 8px -7px rgba(46, 26, 84, 0.34); }
-    /* 바닥 줄(인원, 1인)은 넓은 화면에서만 붙여 둔다. 폰에서는 줄이 보일 자리를 더 남긴다 */
-    @media (min-width: 861px) {
-      .sheet tfoot th, .sheet tfoot td { position: sticky; bottom: var(--b, 0px); z-index: 3; }
-      .sheet tfoot tr > :first-child, .sheet tfoot tr > :last-child { z-index: 4; }
+    /* ── 정산 카드: 금액과 함께한 사람(156차) ──
+       글씨는 크게(이름 17px, 금액 17px, 적는 금액 26px), 칸 머리에 색을 칠하지 않는다. 돈은 보라(보낼 돈)와 갈색(받을 돈) 두 가지만.
+       사람 줄의 오른쪽이 그 사람이 보낼 금액이다(결과를 따로 한 번 더 보이지 않는다) */
+    .cc { padding: 0; }
+    .cc-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+    .cc-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border-radius: var(--r-btn); color: var(--brand); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .cc-tool .ic { width: 17px; height: 17px; }
+    .cc-tool.is-quiet { color: var(--ink-2); }
+    .cc-tool:disabled { color: #A9A2AD; cursor: default; }
+    @media (hover: hover) and (pointer: fine) { .cc-tool:not(:disabled):hover { background: var(--brand-soft); } }
+    .cc .bung-pick { margin: 10px 16px 0; }
+    .cc-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; padding: 14px 16px 0; color: var(--ink); text-align: left; cursor: pointer; }
+    .cc-meta[hidden] { display: none; }
+    .cc-meta b { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+    .cc-meta span { color: var(--ink-2); font-size: 14px; font-weight: 500; }
+    .cc-sec { padding: 14px 16px 16px; }
+    .cc-sec + .cc-sec { border-top: 1px solid var(--line); }
+    .cc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; margin-bottom: 8px; }
+    .cc-label { margin: 0; color: var(--ink); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+    .cc-label b { margin-left: 8px; color: var(--brand); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .cc-label b:empty { display: none; }
+    .cc-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 8px; margin-right: -8px; border-radius: var(--r-btn); color: var(--brand); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .cc-link[hidden] { display: none; }
+    @media (hover: hover) and (pointer: fine) { .cc-link:hover { background: var(--brand-soft); } }
+
+    /* 금액: 차수가 하나면 큰 칸 하나와 결제한 사람. 둘부터는 차수마다 번호, 이름, 금액, 결제한 사람, 지우기, 그 아래 참석한 사람(누르면 그 차수에서 빠진다).
+       자리는 칸의 폭으로 정한다(화면 폭이 아니라). 좁으면(기본) 번호와 금액이 첫 줄("1차 186,000원"), 이름과 결제한 사람이 둘째 줄(모자라면 줄을 바꾼다),
+       600px 이상이면 번호, 이름, 금액, 결제한 사람, 지우기가 한 줄. 칸 폭 질의를 모르는 브라우저는 좁은 꼴로 보인다(그래도 다 보이고 다 눌린다) */
+    .rds { display: grid; container-type: inline-size; }
+    .rd { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "amt" "payer"; gap: 10px; align-items: center; }
+    .rd.is-named { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "name amt" "payer payer"; }
+    .rd.is-multi { grid-template-columns: 30px minmax(0, 1fr) 40px; grid-template-areas: "no amt del" ". line line" "who who who"; gap: 10px 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+    .rd-line { grid-area: line; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+    .rd-line > .rd-name { flex: 1 1 100px; width: auto; }
+    .rd-line > .rd-payer { flex: none; margin-left: auto; }
+    .rd.is-multi:first-child { padding-top: 2px; border-top: 0; }
+    .rd.is-multi:last-child { padding-bottom: 0; }
+    @container (min-width: 600px) {
+      .rd { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "amt payer"; }
+      .rd.is-named { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "name amt payer"; }
+      .rd.is-multi { grid-template-columns: 30px minmax(0, 1fr) 138px auto 40px; grid-template-areas: "no name amt payer del" ". who who who who"; }
+      .rd-line { display: contents; }
     }
-    .sheet .sh-corner, .sheet .sh-round, .sheet .sh-paycol, .sheet .sh-lab { background: var(--brand-soft); }
-    .sheet .sh-calc { background: #F8F5FB; }
-    .sheet .sh-calc.is-input { background: var(--surface); }
-    .sheet .sh-paycol { color: var(--brand); font-size: 13px; font-weight: 700; }
-    .sheet .sh-lab { padding: 4px 6px 4px 10px; color: var(--ink-2); font-size: 13px; font-weight: 600; line-height: 1.3; text-align: left; }
-    .sheet .sh-lab small { display: block; font-size: 11px; font-weight: 500; }
-    .sheet td:focus-within, .sheet th:focus-within { --sh-ring: inset 0 0 0 2px var(--brand); }
-    /* 칸 안의 입력: 테두리 없이 칸을 꽉 채운다. 고른 칸은 칸 테두리가 보랏빛으로 바뀐다 */
-    .sh-in { display: block; width: 100%; height: calc(var(--row) - 1px); margin: 0; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; outline: none; -webkit-appearance: none; appearance: none; }
-    .sh-in::placeholder { color: #8C8492; font-size: 13px; font-weight: 500; }
-    .sh-amt { text-align: right; font-weight: 600; }
-    .sheet .sh-round { padding-top: 4px; }
-    .sh-rhead { display: flex; align-items: center; justify-content: space-between; height: 18px; padding: 0 2px 0 8px; }
-    .sh-rhead:only-child { justify-content: center; height: calc(var(--row) - 2px); padding: 0; }
-    .sh-rhead:only-child .sh-rn { font-size: 13px; }
-    .sh-rn { color: var(--brand); font-size: 12px; font-weight: 700; }
-    .sh-x { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; color: var(--ink-2); font-size: 16px; line-height: 1; cursor: pointer; }
-    @media (hover: hover) and (pointer: fine) { .sh-x:hover { background: rgba(75, 42, 130, 0.1); color: var(--danger); } }
-    .sh-rhead .sh-x { margin: -5px 0; }
-    .sh-rname { height: 28px; text-align: center; font-size: 13px; font-weight: 600; }
-    .sh-add { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: var(--row); padding: 0 6px; color: var(--brand); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-    .sh-sel { padding: 0 20px 0 8px; font-size: 13px; font-weight: 500; text-align: center; text-align-last: center; text-overflow: ellipsis; cursor: pointer;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23625A6C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center / 10px auto; }
-    /* 이름 칸: 모임장 줄은 위에 작은 표시가 붙고, 멤버 줄은 오른쪽에 빼기 단추가 있다. 맨 아래 줄에 적으면 줄이 늘어난다 */
-    .sheet .sh-name { text-align: left; }
-    .sh-nm { padding: 0 6px 0 10px; font-weight: 600; text-overflow: ellipsis; }
-    .sh-name:not(.is-host):not(.is-new) .sh-nm { padding-right: 30px; }
-    .sh-name > .sh-x { position: absolute; right: 1px; top: 50%; width: 30px; height: 32px; margin-top: -16px; }
-    .sh-name.is-host .sh-nm { height: calc(var(--row) + 5px); padding-top: 14px; }
-    .sh-tag { position: absolute; left: 10px; top: 5px; color: var(--brand); font-size: 10.5px; font-weight: 700; line-height: 1; pointer-events: none; }
-    .sh-name.is-new .sh-nm::placeholder { color: var(--brand); font-weight: 600; }
-    /* 참석 칸: 누르면 그 차수에서 빠진다 */
-    .sh-tg { display: grid; place-items: center; width: 100%; height: calc(var(--row) - 1px); cursor: pointer; }
-    .sh-tg[hidden] { display: none; }
-    .sh-ck { width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--brand); color: #fff; }
-    .sh-tg[aria-pressed="false"] { background: var(--surface-2); }
-    .sh-tg[aria-pressed="false"] .sh-ck { background: var(--surface); color: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
-    /* 추가와 차감 칸(필요할 때만 펼친다): 사람마다 부호 단추와 금액. 사유나 차수를 따로 고른 항목, 두 건 이상은 건수만 보이고 누르면 아래 선택 항목이 열린다 */
-    .sh-adjopen { display: block; width: 100%; min-height: 22px; color: var(--ink-2); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-    .sh-adjopen[hidden] { display: none; }
-    /* 칸이 펼쳐져 있으면 이 단추는 없앤다. 다만 표가 옆으로 밀리는 동안에는(s) 자리를 남겨 두고, 그 칸이 오른쪽에 가려져 있을 때(r) 보인다. 누르면 그 칸으로 데려간다.
-       자리를 남겨 두는 까닭: 밀 때마다 단추가 생겼다 없어지면 머리 글자가 위아래로 움직인다 */
-    .sheet.has-adj .sh-adjopen { display: none; }
-    .sheet-wrap[data-more*="s"] .sheet.has-adj .sh-adjopen:not([hidden]) { display: block; visibility: hidden; }
-    .sheet-wrap[data-more*="r"] .sheet.has-adj .sh-adjopen:not([hidden]), .sheet-wrap[data-more*="s"] .sheet.has-adj .sh-adjopen:not([hidden]):focus { visibility: visible; }
-    .sh-adj { display: flex; align-items: center; }
-    .sh-sg { flex: none; width: 30px; height: calc(var(--row) - 1px); color: var(--brand); font-size: 15px; font-weight: 700; cursor: pointer; }
-    .sh-sg.is-minus { color: var(--danger); }
-    .sheet .sh-adj .sh-in { padding-left: 0; text-overflow: ellipsis; }
-    /* 금액이 칸보다 길 때(fitAdj 가 재서 붙인다): 부호 단추를 좁히고 자간을 줄인다. 글씨 크기는 건드리지 않는다(폰은 입력 글씨가 16px 아래로 내려가면 화면이 확대된다) */
-    .sh-adj.is-long .sh-sg { width: 12px; font-size: 12px; }
-    .sheet .sh-adj.is-long .sh-in { padding-right: 2px; letter-spacing: -0.05em; }
-    .sh-ruler { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre; pointer-events: none; }
-    .sh-adjm { display: grid; justify-items: end; align-content: center; width: 100%; min-height: calc(var(--row) - 1px); padding: 0 8px; overflow: hidden; line-height: 1.2; cursor: pointer; }
-    .sh-adjm b { font-size: 14px; font-weight: 700; }
-    .sh-adjm small { color: var(--ink-2); font-size: 11px; font-weight: 600; }
-    /* 셈해서 나오는 칸: 보낼 금액, 총 비용, 인원, 1인 */
-    .sheet .sh-due, .sheet .sh-total, .sheet .sh-fin { padding: 3px 8px; line-height: 1.25; text-align: right; }
-    .sh-due b, .sh-total b, .sh-fin b { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; }
-    .sh-due b, .sh-fin b { color: var(--brand); }
-    .sh-due b.is-long, .sh-total b.is-long { font-size: 13px; letter-spacing: -0.02em; }
-    .sh-due small { display: block; overflow: hidden; color: var(--ink-2); font-size: 11px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-    .sh-recv { display: block; color: #7A4A32; }
-    .sh-recv i { display: block; font-size: 11px; font-style: normal; font-weight: 600; }
-    .sh-recv b { color: #7A4A32; }
+    .rd-no { grid-area: no; color: var(--brand); font-size: 15px; font-weight: 700; }
+    .rd-name { grid-area: name; width: 100%; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; outline: 0; }
+    .rd-name:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    .rd-name::placeholder { color: #A39BA7; font-weight: 500; }
+    .rd-amt { grid-area: amt; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 58px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; cursor: text; }
+    .rd-amt:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    .rd-amt input { flex: 1 1 auto; width: 0; min-width: 0; height: 56px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; text-align: right; font-variant-numeric: tabular-nums; }
+    .rd-amt input::placeholder { color: #B5AEB9; }
+    .rd-amt span { flex: none; color: var(--ink-2); font-size: 17px; font-weight: 600; }
+    .rd.is-named .rd-amt, .rd.is-multi .rd-amt { min-height: 46px; padding: 0 10px; border-radius: 10px; }
+    .rd.is-named .rd-amt input, .rd.is-multi .rd-amt input { height: 44px; font-size: 18px; }
+    .rd.is-named .rd-amt span, .rd.is-multi .rd-amt span { font-size: 15px; }
+    .rd-del { grid-area: del; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #7E7684; font-size: 20px; line-height: 1; cursor: pointer; }
+    @media (hover: hover) and (pointer: fine) { .rd-del:hover { background: var(--danger-soft); color: var(--danger); } }
+    /* 결제한 사람: 상자 없이 글자처럼(대개 모임장 그대로라 눈에 덜 띄게) */
+    .rd-payer { grid-area: payer; justify-self: end; display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: 14px; font-weight: 600; }
+    .rd-payer[hidden] { display: none; }
+    .rd-sel { max-width: 180px; height: 40px; padding: 0 26px 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23625A6C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center / 11px auto; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; text-overflow: ellipsis; cursor: pointer; appearance: none; -webkit-appearance: none; }
+    @media (hover: hover) and (pointer: fine) { .rd-sel:hover { border-color: var(--line); } }
+    .rd-sel:focus { border-color: var(--brand); outline: 0; }
+    .rd-who { grid-area: who; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+    .rd-who:empty { display: none; }
+    .rd-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; border: 1px solid transparent; border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand); font-size: 15px; font-weight: 600; cursor: pointer; }
+    .rd-chip[aria-pressed="false"] { border-color: var(--line-strong); background: #fff; color: #7E7684; text-decoration: line-through; }
+
+    /* 함께한 사람: 한 줄에 한 사람. 왼쪽이 이름(눌러서 고친다), 오른쪽이 보낼 금액. 맨 아래 칸에 이름을 적으면 줄이 는다 */
+    /* 칸 폭은 목록 전체가 나눠 쓴다(subgrid): 모임장 줄의 '받을' 금액이 길어도 다른 줄과 칸이 어긋나지 않는다.
+       subgrid 를 모르는 브라우저는 줄마다 따로 맞춘다(앞의 선언) */
+    .ppl { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; column-gap: 10px; }
+    .ppl.has-adj { grid-template-columns: minmax(0, 1fr) 128px auto 36px; }
+    .pr, .pr-head { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto 36px; grid-template-columns: subgrid; align-items: center; column-gap: 10px; }
+    .ppl.has-adj .pr, .ppl.has-adj .pr-head { grid-template-columns: minmax(0, 1fr) 128px minmax(132px, auto) 36px; grid-template-columns: subgrid; }
+    .pr { min-height: 54px; border-top: 1px solid var(--line); }
+    .ppl > .pr:first-child, .pr-head + .pr { border-top: 0; }
+    .pr.is-new > .pr-name { grid-column: 1 / -1; }
+    .pr.is-count > .pr-lab { grid-column: 1; }
+    .pr.is-count > .qc { grid-column: 2 / -1; justify-self: end; }
+    .pr[hidden] { display: none; }
+    .pr-head { min-height: 28px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
+    .pr-head > :last-child { text-align: right; }
+    .pr-hadj { display: inline-flex; align-items: center; gap: 2px; }
+    .pr-hx { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--ink-2); font-size: 16px; line-height: 1; cursor: pointer; }
+    .pr-hx[hidden] { display: none; }
+    .pr-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .pr-in { flex: 1 1 auto; width: 0; min-width: 0; height: 44px; margin-left: -8px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; text-overflow: ellipsis; outline: 0; }
+    @media (hover: hover) and (pointer: fine) { .pr-in:hover { border-color: var(--line); } }
+    .pr-in:focus { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px var(--brand-soft); }
+    .pr-in::placeholder { color: #A39BA7; font-weight: 500; }
+    .pr-tag { flex: none; padding: 3px 9px; border-radius: var(--r-pill); background: var(--apricot-soft); color: #7A4A32; font-size: 12px; font-weight: 700; }
+    .pr.is-host .pr-in { margin-left: 0; }
+    .pr-x { display: grid; place-items: center; width: 36px; height: 40px; margin-right: -6px; border-radius: 50%; color: #8C8492; font-size: 18px; line-height: 1; cursor: pointer; }
+    @media (hover: hover) and (pointer: fine) { .pr-x:hover { background: var(--danger-soft); color: var(--danger); } }
+    .pr.is-new { border-top: 0; }
+    .pr.is-new .pr-in { margin: 4px 0; padding: 0 12px; border: 1px dashed var(--line-strong); background: #fff; font-weight: 500; }
+    .pr.is-new .pr-in::placeholder { color: var(--brand); font-weight: 600; }
+    .pr-lab { display: block; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }
+    .pr-lab small { display: block; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+    .qc { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; cursor: text; }
+    .qc:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    .qc input { width: 56px; height: 44px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 20px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    .qc input::placeholder { color: #A39BA7; font-size: 16px; font-weight: 500; }
+    .qc i { color: var(--ink-2); font-size: 15px; font-style: normal; font-weight: 600; }
+    /* 보낼 금액 칸: 보낼 돈(받는 사람이 여럿이면 사람별로 한 줄씩), 결제한 사람은 받을 돈 */
+    .sh-due { min-width: 84px; padding: 6px 0; line-height: 1.3; text-align: right; font-variant-numeric: tabular-nums; }
+    .sh-due b { display: block; color: var(--brand); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+    .sh-due small { display: block; color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .sh-recv { display: block; color: #7A4A32; white-space: nowrap; }
+    .sh-recv i { margin-right: 4px; font-size: 13px; font-style: normal; font-weight: 600; }
+    .sh-recv b { display: inline; color: #7A4A32; }
     .sh-none { color: var(--ink-2); }
-    .sh-fin > span { color: var(--ink); font-size: 13px; font-weight: 700; }
-    .sh-all { display: grid; place-items: center; align-content: center; gap: 0; width: 100%; min-height: calc(var(--row) + 1px); line-height: 1.3; cursor: pointer; }
-    .sh-all[hidden] { display: none; }
-    .sh-n { color: var(--ink); font-size: 13px; font-weight: 700; }
-    .sh-allt { color: var(--brand); font-size: 11px; font-weight: 600; }
-    .sheet .sh-per { padding: 0 6px; color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
-    .sh-qc { display: flex; align-items: center; }
-    .sh-qc .sh-in { padding-right: 3px; }
-    .sh-qc i { flex: none; padding-right: 8px; color: var(--ink-2); font-size: 13px; font-style: normal; font-weight: 600; }
+    /* 추가와 차감 칸(펼쳤거나 항목이 있을 때만): 부호 단추와 금액. 차수를 고른 것과 두 건 이상은 합과 건수만(누르면 아래 선택 항목이 열린다) */
+    .sh-adj { display: flex; align-items: center; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+    .sh-adj:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    .sh-sg { flex: none; width: 30px; height: 100%; color: var(--brand); font-size: 17px; font-weight: 700; cursor: pointer; }
+    .sh-sg.is-minus { color: var(--danger); }
+    .sh-adj input { flex: 1 1 auto; width: 0; min-width: 0; height: 100%; padding: 0 10px 0 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: right; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .sh-adjm { display: grid; justify-items: end; align-content: center; width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 1.2; cursor: pointer; }
+    .sh-adjm b { font-size: 15px; font-weight: 700; }
+    .sh-adjm small { color: var(--ink-2); font-size: 12px; font-weight: 600; }
     /* 최근 함께한 멤버(한 줄로, 옆으로 민다) */
-    .sheet-card .recent-wrap { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-    .sheet-card .recent-wrap[hidden] { display: none; }
-    .sheet-card .recent-wrap::-webkit-scrollbar { display: none; }
+    .recent-wrap { display: flex; align-items: center; gap: 8px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+    .recent-wrap[hidden] { display: none; }
+    .recent-wrap::-webkit-scrollbar { display: none; }
     .recent-label { flex: none; color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
     .recent-chips { display: flex; flex: none; gap: 6px; }
-    .recent-chip { min-height: 36px; padding: 0 12px; font-size: 13px; }
-    /* 표 아래의 양식 줄: 모임명과 날짜, 입금 정보. 왼쪽 칸은 표의 이름 칸과 같은 폭이라 표가 이어지는 것처럼 보인다 */
-    .sf-row { display: grid; grid-template-columns: var(--c-name) minmax(0, 1fr); min-height: 44px; border-top: 1px solid var(--line); }
-    .sheet-form > .sf-row:first-child { border-top: 0; }
-    .sf-row.is-meta { grid-template-columns: var(--c-name) minmax(0, 1fr) auto 168px; }
-    .sf-lab { display: flex; align-items: center; gap: 7px; padding: 6px 8px 6px 10px; border-right: 1px solid var(--line-strong); background: var(--brand-soft); color: var(--ink-2); font-size: 13px; font-weight: 600; line-height: 1.3; }
-    .sf-lab.is-sub { border-left: 1px solid var(--line-strong); padding-right: 14px; }
-    .sf-lab .ic { flex: none; width: 16px; height: 16px; color: var(--brand); }
-    .sf-val { display: flex; align-items: center; min-width: 0; }
-    .sf-val:focus-within { box-shadow: inset 0 0 0 2px var(--brand); }
-    .sf-val .sh-in { height: 43px; }
-    /* 줄 높이: 폰은 40px(여섯 명과 두 차수가 첫 화면에 들게), 마우스로 쓰는 넓은 화면은 38px */
-    @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .sheet-card { --row: 38px; } }
-    .sf-val.is-pay { display: block; }
-    .sf-val.is-pay:focus-within { box-shadow: none; }
-    .pay-sum { display: flex; align-items: center; gap: 10px; min-height: 43px; margin: 0; padding: 4px 6px 4px 10px; color: var(--ink); font-size: var(--fs-sm); line-height: 1.4; }
-    .pay-sum > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-    .pay-sum .text-btn { flex: none; }
-    .pay-sum[hidden] { display: none; }
-    .pay-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) auto; }
-    .pay-fields[hidden] { display: none; }
-    .pay-fields > * { border-right: 1px solid var(--line); }
-    .pay-fields > :last-child { border-right: 0; }
-    .pay-fields .sh-in:focus { box-shadow: inset 0 0 0 2px var(--brand); }
-    .sf-check { display: flex; align-items: center; gap: 8px; min-height: 43px; padding: 0 12px; color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-    .sf-check input { width: 18px; height: 18px; accent-color: var(--primary); }
-    @media (max-width: 1023px) { .sheet-card { --sheet-off: calc(var(--nav-h) + 40px); } }
-    /* 폰: 머리 띠와 표 머리, 아래 탭바와 보내기 바가 차지하는 만큼 뺀다. 표는 화면 폭을 거의 다 쓴다 */
-    @media (max-width: 860px) { .sheet-card { --sheet-off: calc(var(--nav-h) + 282px + env(safe-area-inset-bottom)); --sheet-min: 320px; } }
-    @media (max-width: 640px) {
-      .sf-row.is-meta { grid-template-columns: var(--c-name) minmax(0, 1fr); }
-      .sf-row.is-meta > :nth-child(n + 3) { border-top: 1px solid var(--line); }
-      .sf-lab.is-sub { border-left: 0; padding-right: 8px; }
-      .pay-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-      .pay-fields > :nth-child(2) { border-right: 0; }
-      .pay-fields > :nth-child(n + 3) { grid-column: 1 / -1; border-top: 1px solid var(--line); border-right: 0; }
+    .recent-chip { min-height: 38px; padding: 0 13px; font-size: 14px; }
+    /* 좁은 화면: 추가와 차감 칸을 펼치면 그 칸을 이름 아래 둘째 줄에 둔다(세 칸을 나란히 두면 이름이 보이지 않는다).
+       차수 아래 줄은 들여 쓰지 않는다(이름 단추가 한 줄에 더 들어간다) */
+    @media (max-width: 560px) {
+      .ppl.has-adj { grid-template-columns: minmax(0, 1fr) auto 36px; }
+      .ppl.has-adj .pr, .ppl.has-adj .pr-head { grid-template-columns: minmax(0, 1fr) auto 36px; grid-template-columns: subgrid; }
+      .ppl.has-adj .pr:is([data-kind="host"], [data-kind="member"]) { grid-template-areas: "name due x" "adj adj x"; row-gap: 2px; padding: 6px 0 10px; }
+      .ppl.has-adj .pr:is([data-kind="host"], [data-kind="member"]) > .pr-x { grid-area: x; }
+      .ppl.has-adj .pr:is([data-kind="host"], [data-kind="member"]) > .pr-name { grid-area: name; }
+      .ppl.has-adj .pr:is([data-kind="host"], [data-kind="member"]) > .sh-adjc { grid-area: adj; width: min(100%, 200px); }
+      .ppl.has-adj .pr:is([data-kind="host"], [data-kind="member"]) > .sh-due { grid-area: due; }
+      .ppl.has-adj .pr-head > :first-child { display: none; }
     }
-    /* 중간 폭(접는 폰, 눕힌 폰, 좁힌 창): 넓은 화면의 칸 폭으로는 가운데 칸이 하나밖에 들어가지 않는다. 이름 칸과 가운데 칸의 가장 좁은 폭을 줄여 둘은 들어가게 한다 */
-    @media (max-width: 767px) { .sheet-card { --c-name: 120px; --c-round: 84px; } }
-    @media (max-width: 480px) {
-      .sheet-card { --c-name: 108px; --c-round: 78px; --c-pay: 90px; --row: 40px; margin-inline: -12px; }
-      .sheet .sh-amt { padding-inline: 5px; letter-spacing: -0.01em; }
-      .sheet .sh-due, .sheet .sh-total, .sheet .sh-fin { padding-inline: 6px; }
-      .sh-due b, .sh-total b, .sh-fin b { font-size: 14px; letter-spacing: -0.01em; }
-      .sh-due b.is-long, .sh-total b.is-long { font-size: 12px; }
-      /* 폰의 가운데 칸은 76px 까지 좁아진다: 부호 단추와 다섯 자리 금액이 그 안에 들어가게(단추는 좁히되 누르는 자리는 금액 쪽으로 넓힌다) */
-      .sh-sg { position: relative; z-index: 1; width: 18px; }
-      .sh-sg::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: -6px; }
-      .sheet .sh-adj .sh-in { padding-right: 3px; letter-spacing: -0.03em; }
-      .sh-adjm { padding-inline: 5px; }
-      .sh-adjm b { font-size: 13px; }
-      .sheet-tools .text-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      .sheet-tools .text-btn { justify-content: center; min-width: 40px; }
-    }
-    @media (min-width: 481px) {
-      .sheet-tools .text-btn .ic { display: none; }
-      .sh-recv i, .sh-recv b { display: inline; }
-      .sh-recv i { margin-right: 4px; }
+    /* 폭이 좁은 폰: 받을 돈의 '받을' 을 금액 위 줄로, 백만 원이 넘는 금액은 조금 작게(이름 칸이 남도록) */
+    @media (max-width: 420px) {
+      .sh-recv i { display: block; margin: 0; font-size: 12px; }
+      .sh-due b.is-long { font-size: 15px; letter-spacing: -0.02em; }
     }
     @media (max-width: 380px) {
-      .sheet-card { --c-name: 100px; --c-round: 76px; --c-pay: 88px; }
-      .sheet-bar { padding-inline: 12px; }
-      .sheet-bar .card-art { width: 34px; height: 34px; }
-      .sheet-tools .btn { padding-inline: 10px; font-size: 13px; }
-      .sh-nm { padding-left: 8px; }
-      .sh-name:not(.is-host):not(.is-new) .sh-nm { padding-right: 26px; }
-      .sh-name > .sh-x { width: 26px; }
-      .sh-tag { left: 8px; }
+      .cc-sec { padding-inline: 12px; }
+      .rd.is-multi { grid-template-columns: 26px minmax(0, 1fr) 36px; }
     }
-    @media (max-width: 339px) { .sheet-card { --c-name: 92px; --c-pay: 84px; margin-inline: -14px; } }
 
     /* 머리 띠는 낮게: 표와 결과가 첫 화면에 들어오게(다른 화면의 띠는 그대로) */
     .cover.is-spot.is-slim .cover-inner { min-height: 0; padding-top: 10px; padding-bottom: 10px; column-gap: 20px; }
@@ -435,17 +371,28 @@
     .history-acts .mini-btn { min-height: 40px; padding: 0 12px; font-size: 12px; }
     .history-empty { color: var(--gray); font-size: var(--fs-sm); font-weight: 600; line-height: 1.6; }
 
-    /* ── 결과: 요약 타일 ── */
-    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-    .summary-card {
-      padding: 14px 14px 13px; border-radius: var(--r-sm); border: 1px solid var(--line);
-      background: #fff;
-    }
-    .summary-card::before { content: ""; display: block; width: 18px; height: 3px; border-radius: 2px; background: var(--grad-brand); margin-bottom: 10px; }
-    .summary-card span { display: block; margin-bottom: 5px; color: var(--gray); font-size: 12px; font-weight: 600; letter-spacing: 0.01em; }
-    .summary-card strong { display: block; color: var(--deep-1); font-size: clamp(14px, 4.3vw, 17px); font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }   /* 100만 원 넘는 7자리도 폰 타일 안에 */
-    .summary-card.is-key { background: var(--brand-soft); border-color: var(--brand-soft); }
-    .summary-card.is-key strong { color: var(--brand); }
+    /* ── 보내기 카드: 위에 1인 금액(사람마다 다르면 총 비용), 그 아래 입금 정보와 보내기 단추 ── */
+    .send-card { display: grid; gap: 14px; padding: 18px; }
+    .sum:empty { display: none; }
+    .sum-main { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .sum-k { color: var(--ink-2); font-size: 15px; font-weight: 600; }
+    .sum-v { color: var(--brand); font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sum-v.is-long { font-size: 26px; }
+    .sum-s { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; font-weight: 500; text-align: right; }
+    .pay-box { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .sum:empty ~ .pay-box { padding-top: 0; border-top: 0; }
+    .pay-k { color: var(--ink-2); font-size: 14px; font-weight: 600; }
+    .pay-sum { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.45; }
+    .pay-sum > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    .pay-sum .text-btn { flex: none; }
+    .pay-sum[hidden] { display: none; }
+    .pay-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .pay-fields[hidden] { display: none; }
+    .pf-in { min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; outline: 0; }
+    .pf-in:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    .pf-in.is-wide, .pf-check { grid-column: 1 / -1; }
+    .pf-check { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--ink-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+    .pf-check input { width: 18px; height: 18px; accent-color: var(--primary); }
 
     /* ── 입금 현황 배지 카드 ── */
     .settle-status {
@@ -463,7 +410,8 @@
     .ss-note { color: var(--gray-2); font-size: var(--fs-caption); font-weight: 700; }
 
     /* ── 영수증(캡처 대상) — ⚠ 캡처 안전 범위: 불투명 배경만, blur·반투명 금지 ── */
-    .receipt-shell { overflow: hidden; border-radius: var(--r-lg); padding: 0; }
+    /* 화면 밖에 둔다(폭 400px). 이미지 저장을 누르면 이 카드를 그림으로 만든다 */
+    .capture-stage { position: fixed; left: -10000px; top: 0; width: 400px; pointer-events: none; }
     .capture-target {
       padding: 28px 22px 24px;
       background: var(--surface);
@@ -513,7 +461,6 @@
     }
     .payer-group-head em { font-style: normal; color: var(--ink-2); font-size: 12px; font-weight: 600; }
     .pay-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* 긴 닉네임이 금액·복사 버튼을 카드 밖으로 밀지 않게 — 바깥 span(아래)이 줄어들고 이름은 말줄임 */
-    .pay-copy { white-space: nowrap; }
     .pay-row {
       display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0;   /* 격자 칸(1fr)이 긴 이름의 최소 폭으로 늘어나지 않게 */
       padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line);
@@ -522,12 +469,6 @@
     .pay-row .adj-note { display: block; color: var(--gray-2); font-size: var(--fs-caption); font-weight: 700; margin-top: 1px; }
     .pay-right { display: flex; align-items: center; gap: 10px; flex: none; }
     .pay-right strong { color: var(--brand); font-size: 17px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-    .pay-copy {
-      min-height: 40px; padding: 0 13px; border-radius: var(--r-btn);
-      background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 600; cursor: pointer;
-      transition: background 0.16s var(--ease), transform 0.16s var(--ease);
-    }
-    .pay-copy:hover { transform: none; background: var(--line); }
     .pay-row.is-host { background: var(--apricot-soft); border-color: var(--apricot-soft); }
     .pay-row.is-host strong { color: #7A4A32; }
 
@@ -574,72 +515,44 @@
     .mention-option { background: rgba(255, 255, 255, 0.72); border-color: rgba(133, 100, 16, 0.18); }
     .mention-option span { color: #7A4A32; }
 
-    /* 보내기: 카카오톡(링크 카드)과 메시지 복사가 한 줄. 그 밖의 버튼(링크, 이미지, 영수증)은 정산 내용 아래에 */
-    .send-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
-    .send-row .btn { width: 100%; min-height: 50px; padding-inline: 10px; }
-    .result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .result-actions .btn { flex: 1 1 calc(50% - 4px); min-width: 0; padding-inline: 10px; }
-    .result-actions .btn[hidden] { display: none; }
-    .result-actions .btn-wide { flex-basis: 100%; }
-    .act-hint { flex: 1 1 100%; margin: -2px 2px 2px; color: var(--ink-2); font-size: var(--fs-caption); line-height: 1.5; font-weight: 500; }
+    /* 보내기: 카카오톡(링크 카드)과 메시지 복사가 한 줄. 그 밖의 것(링크, 이미지, 영수증)은 그 아래 글자 단추 */
+    .send-row { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 8px; }
+    .send-row .btn { width: 100%; min-height: 52px; padding-inline: 10px; font-size: 15px; }
+    .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; margin-top: -6px; }
+    .result-actions .text-btn { min-height: 40px; color: var(--ink-2); }
+    .result-actions .text-btn[hidden] { display: none; }
+    .act-hint { margin: 0; color: var(--ink-2); font-size: var(--fs-caption); line-height: 1.5; font-weight: 500; }
     .act-hint[hidden] { display: none; }
-    .calc-warn { margin-top: 8px; }
     .calc-warn p { margin: 2px 0 0; font-weight: 500; }
 
-    /* ── 실시간 입력 안내 ── */
-    .calc-hint {
-      display: block;
-      padding: 13px 15px; border-radius: var(--r-md);
-      font-size: 13px; font-weight: 700; line-height: 1.55;
-    }
+    /* 모자란 것이 있을 때만 한 줄 안내(상자와 그림 없이) */
+    .calc-hint { margin: 0; color: var(--ink-2); font-size: 15px; font-weight: 500; line-height: 1.55; }
     .calc-hint[hidden] { display: none; }
-    .calc-hint b { font-weight: 700; }
-    .calc-hint.is-info { background: var(--surface-2); color: var(--ink-2); border-left: 3px solid var(--line-strong); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-    .calc-hint.is-info b { color: var(--ink); }
-    .calc-hint.is-done { background: var(--brand-soft); color: var(--ink); border-left: 3px solid var(--brand); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-    .calc-hint.is-done b { color: var(--brand); }
-    .calc-hint.is-done { display: flex; align-items: center; gap: 12px; }
-    .calc-hint.is-done::before {
-      content: ""; flex: none; width: 44px; height: 44px; border-radius: 13px;
-      background: #F7F6F2 url("assets/img/winter26/calc-share-160.webp") center / cover;
-      box-shadow: 0 0 0 1px rgba(75, 42, 130, 0.08);
-    }
 
-    /* ── 소식 모임에서 불러오기, 인원만 나누기, 모임 이름과 날짜, 입금 정보 한 줄 ── */
-    .bung-pick { display: grid; gap: 6px; margin: -4px 0 14px; }
+    /* ── 소식 모임에서 불러오기 ── */
+    .bung-pick { display: grid; gap: 6px; }
     .bung-pick[hidden] { display: none; }
-    .bung-pick .bp-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
+    .bung-pick .bp-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
     .bung-pick .bp-item:hover { border-color: var(--brand); }
-    .bung-pick .bp-item small { color: var(--ink-2); font-size: 12px; font-weight: 500; }
-    .bung-pick .bp-empty { margin: 0; color: var(--ink-2); font-size: 13px; }
-    #resultArea.is-empty > #summaryGrid, #resultArea.is-empty > .receipt-shell, #resultArea.is-empty > .result-actions,
-    #resultArea.is-empty > .send-row, #resultArea.is-empty > #sendHint { display: none; }
-    /* 이름 없이 인원만: 입금 명단이 없으니 링크와 정산 내용 카드는 없다. 메시지 복사만 남는다 */
-    #resultArea.is-count > .receipt-shell, #resultArea.is-count > .result-actions, #resultArea.is-count > #sendHint,
-    #resultArea.is-count > #settleStatus, #resultArea.is-count #kakaoShareBtn { display: none; }
-    #resultArea.is-count > .send-row { grid-template-columns: minmax(0, 1fr); }
-    .sample-tag[hidden] { display: none; }
+    .bung-pick .bp-item small { color: var(--ink-2); font-size: 13px; font-weight: 500; }
+    .bung-pick .bp-empty { margin: 0; color: var(--ink-2); font-size: 14px; }
+    /* 보여 줄 결과가 없으면 숫자와 보내기 단추를 숨긴다(입금 정보는 미리 적을 수 있게 둔다) */
+    #resultArea.is-empty .sum, #resultArea.is-empty .send-row, #resultArea.is-empty .result-actions { display: none; }
+    /* 이름 없이 인원만: 입금 명단이 없으니 링크와 이미지는 없다. 메시지 복사만 남는다 */
+    #resultArea.is-count .result-actions, #resultArea.is-count #settleStatus, #resultArea.is-count #kakaoShareBtn { display: none; }
+    #resultArea.is-count .send-row { grid-template-columns: minmax(0, 1fr); }
 
     /* ── 폰의 보내기 바 ── */
     .mobile-bar { display: none; }
-
-    @media (max-width: 1023px) {
-      .calc-grid { grid-template-columns: 1fr; gap: 14px; }
-      .calc-results { position: relative; top: auto; max-height: none; overflow: visible; }
-      /* 한 줄로 쌓일 때는 결과를 입금 정보 바로 뒤에 두고, 선택 항목(추가와 차감, 옵션, 영수증, 멤버 구성, 이전 정산)과 맨 아래 줄은 결과 아래로 */
-      .calc-inputs { display: contents; }
-      .calc-results { order: 1; }
-      .calc-inputs > .fold-label.is-opt, .calc-inputs > .fold-card, .calc-inputs > .helper-row { order: 2; }
-    }
     @media (max-width: 860px) {
-      /* 보내기 바: 표가 길어 결과 쪽의 보내기 단추가 화면 밖에 있을 때만 뜬다(같은 일을 하는 단추) */
+      /* 보내기 바: 보내기 카드의 단추가 화면 밖에 있을 때만 뜬다(같은 일을 하는 단추) */
       .mobile-bar {
         position: fixed; left: 10px; right: 10px; z-index: 125;
-        bottom: calc(78px + env(safe-area-inset-bottom));
-        display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px;
-        padding: 7px; border-radius: 18px;
-        background: rgba(46, 27, 69, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        bottom: calc(76px + env(safe-area-inset-bottom));
+        display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 8px;
+        padding: 8px; border-radius: 16px;
+        background: rgba(255, 255, 255, 0.97); border: 1px solid var(--line);
+        box-shadow: 0 8px 24px rgba(36, 30, 44, 0.16);
         transition: transform 0.3s var(--ease), opacity 0.3s var(--ease);
       }
       .mobile-bar.is-count { grid-template-columns: minmax(0, 1fr); }
@@ -647,14 +560,14 @@
       /* 키보드가 화면을 줄이면 바가 입력 칸을 덮는다. 입력하는 동안에는 숨긴다 */
       html.is-typing .mobile-bar { display: none; }
       .mb-btn {
-        display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 10px; border-radius: 12px;
-        background: #fff; color: var(--primary); font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 10px; border-radius: 12px;
+        background: var(--brand); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; cursor: pointer;
       }
       .mb-btn.is-kakao { background: #FEE500; color: #191919; }
-      .toast { bottom: calc(148px + env(safe-area-inset-bottom)); }
+      .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
     }
 
-    /* 결과 열이 옆에 붙어 입력 열이 좁아지는 1024~1199 와 휴대폰에서는 세 줄로 */
+    /* 추가와 차감 항목: 결과 열이 옆에 붙어 좁아지는 1024~1199 와 휴대폰에서는 세 줄로 */
     @media (max-width: 767px), (min-width: 1024px) and (max-width: 1199px) {
       .adj-row {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -676,22 +589,17 @@
           "reason reason reason";
       }
     }
-
     @media (max-width: 767px) {
-      .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-      .summary-card { padding: 12px 10px; }
-      .summary-card strong { font-size: 15px; }
-      /* 100만 원이 넘는 합계는 화면 폭에 맞춰 줄인다 */
-      .summary-grid.is-long .summary-card strong { font-size: clamp(12px, 3.6vw, 15px); }
-      .capture-target { padding: 24px 18px 20px; }
-      .receipt-head { grid-template-columns: 1fr; row-gap: 8px; }
-      .receipt-head > p { margin-top: 0; }
-      .receipt-total { text-align: left; order: 2; }
+      .send-card { padding: 16px; }
       .save-status { width: 100%; margin-left: 0; justify-content: flex-start; }
     }
-    @media (max-width: 359px) {
-      .summary-card { padding: 12px 8px; } .summary-card strong { font-size: 13px; }
+    @media (max-width: 420px) {
       .send-row { grid-template-columns: minmax(0, 1fr); }
+      .mb-btn { gap: 4px; padding: 0 8px; font-size: 14px; }
+    }
+    @media (max-width: 374px) {
+      .mb-btn.is-kakao .ic { display: none; }
+      .sum-v { font-size: 28px; }
     }
   </style>
   <script src="assets/site-core.js?v=16"></script>
@@ -738,81 +646,69 @@
     <section class="section">
       <div class="container">
 
+        <!-- 정산 화면(156차): 정산 카드(금액, 함께한 사람), 보내기 카드, 선택 항목의 세 덩어리.
+             사람마다 보낼 금액은 사람 줄의 오른쪽에 바로 나온다(같은 결과를 두 번 보이지 않는다).
+             2차부터의 차수와 결제한 사람, 차수마다 참석한 사람은 차수를 더했을 때만, 추가와 차감은 펼쳤을 때만 보인다.
+             모임명과 날짜, 정산 옵션, 영수증, 멤버 구성, 이전 정산은 아래 선택 항목에서 연다.
+             폰에서는 위에서 아래로 한 줄, 넓은 화면에서는 보내기 카드가 오른쪽에 붙어 따라온다.
+             금액과 사람 칸은 스크립트가 만든다(renderRounds, renderPeople).
+             소식의 모임 글에서 모임명, 날짜, 모임장, 참석 명단을 한 번에 가져올 수 있다(모임 글의 '정산하기' 는 calculator.html?bung=글번호 로 온다) -->
         <div class="calc-grid">
-          <div class="calc-inputs">
-            <p id="sampleTopTag" class="sample-tag" hidden>예시 데이터입니다. 실제 정산에는 내용을 지우고 입력해 주세요.</p>
-
-            <!-- 정산표: 사람이 줄, 차수가 칸. 엑셀 양식처럼 칸에 바로 적고, 같은 표에서 사람마다 보낼 금액을 본다.
-                 표의 줄과 칸은 스크립트가 만든다(buildSheet). 이름을 적지 않으면 표 바닥의 인원 칸으로 나눈다.
-                 표 아래의 양식 줄은 모임명과 날짜, 입금 정보. 소식의 모임 글에서 모임명, 날짜, 모임장, 참석 명단을 한 번에 가져올 수 있다
-                 (모임 글의 '정산하기' 는 calculator.html?bung=글번호 로 온다) -->
-            <section class="card sheet-card" aria-labelledby="sheetTitle">
-              <div class="sheet-bar">
-                <h2 class="card-title" id="sheetTitle"><img class="spot-img card-art" src="assets/img/winter26/calc-members-160.webp" srcset="assets/img/winter26/calc-members-160.webp 160w, assets/img/winter26/calc-members-320.webp 320w" sizes="40px" width="320" height="320" alt="" decoding="async" onerror="this.remove()" />정산표</h2>
-                <div class="sheet-tools">
-                  <button id="resetBtn" class="text-btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>전체 지우기</span></button>
-                  <button id="bungPickBtn" class="btn btn-secondary is-sm" type="button" aria-expanded="false" aria-controls="bungPick"><svg class="ic is-sm" aria-hidden="true"><use href="#i-calendar"/></svg> 소식 모임에서 불러오기</button>
-                </div>
+          <div class="calc-main">
+            <section class="card cc" id="calcCard" aria-label="정산표">
+              <p id="sampleTopTag" class="sample-tag" hidden>예시 데이터입니다. 실제 정산에는 내용을 지우고 입력해 주세요.</p>
+              <div class="cc-bar">
+                <button id="bungPickBtn" class="cc-tool" type="button" aria-expanded="false" aria-controls="bungPick"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>소식 모임에서 불러오기</button>
+                <button id="resetBtn" class="cc-tool is-quiet" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>전체 지우기</button>
               </div>
               <div id="bungPick" class="bung-pick" hidden></div>
-              <div class="sheet-wrap" id="sheetWrap">
-                <table class="sheet" id="sheet" aria-labelledby="sheetTitle"></table>
-              </div>
-              <div class="recent-wrap" id="recentWrap" hidden>
-                <span class="recent-label">최근 함께한 멤버(누르면 추가됩니다)</span>
-                <div id="recentMembers" class="recent-chips"></div>
-              </div>
-              <datalist id="memberAdd-list"></datalist>
-              <div class="sheet-form">
-                <div class="sf-row is-meta">
-                  <label class="sf-lab" for="eventTitle"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg>모임명</label>
-                  <div class="sf-val"><input id="eventTitle" class="sh-in" type="text" placeholder="예: 강남 저녁 모임" autocomplete="off" /></div>
-                  <label class="sf-lab is-sub" for="eventDate"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>날짜</label>
-                  <div class="sf-val"><input id="eventDate" class="sh-in" type="date" /></div>
+              <button id="ccMeta" class="cc-meta" type="button" hidden></button>
+              <div class="cc-sec">
+                <div class="cc-head">
+                  <h2 class="cc-label" id="amtLabel">금액<b id="shTotal"></b></h2>
+                  <button id="addRoundBtn" class="cc-link" type="button" data-action="add-round">＋ 차수 추가</button>
                 </div>
-                <!-- 입금 정보는 정산마다 같은 일이 많아 따로 저장해 두고(전체 지우기에도 남는다), 채워져 있으면 한 줄로 보인다 -->
-                <div class="sf-row">
-                  <span class="sf-lab" id="payLabel"><svg class="ic" aria-hidden="true"><use href="#i-bank"/></svg>입금 정보</span>
-                  <div class="sf-val is-pay" role="group" aria-labelledby="payLabel">
-                    <p class="pay-sum" id="paySum" hidden><span id="paySumText"></span><button id="payEditBtn" class="text-btn" type="button">바꾸기</button></p>
-                    <div id="payFields" class="pay-fields">
-                      <input id="payBank" class="sh-in" type="text" placeholder="은행" aria-label="은행" autocomplete="off" />
-                      <input id="payHolder" class="sh-in" type="text" placeholder="예금주" aria-label="예금주" autocomplete="off" />
-                      <input id="payAccount" class="sh-in" type="text" inputmode="numeric" placeholder="계좌번호" aria-label="계좌번호" autocomplete="off" />
-                      <label class="sf-check"><input id="payKakao" type="checkbox" /><span>카카오페이 송금 가능</span></label>
-                    </div>
-                  </div>
+                <div id="rounds" class="rds" role="group" aria-labelledby="amtLabel"></div>
+              </div>
+              <div class="cc-sec">
+                <div class="cc-head">
+                  <h2 class="cc-label" id="pplLabel">함께한 사람<b id="pplCount"></b></h2>
+                  <button class="cc-link" type="button" data-action="adjcol-open" hidden>＋ 추가와 차감</button>
                 </div>
+                <div id="people" class="ppl" role="group" aria-labelledby="pplLabel"></div>
+                <div class="recent-wrap" id="recentWrap" hidden>
+                  <span class="recent-label">최근 함께한 멤버</span>
+                  <div id="recentMembers" class="recent-chips"></div>
+                </div>
+                <datalist id="memberAdd-list"></datalist>
               </div>
             </section>
 
-            <p class="fold-label is-opt">선택 항목</p>
-
-            <!-- 개인별 추가와 차감 -->
-            <details class="card fold-card" id="foldAdj">
-              <summary class="fold-head">
-                <h2 class="card-title">개인별 추가와 차감 <span class="badge-soft">선택</span></h2>
-                <span class="fold-note" id="adjFoldNote">개인별 금액 조정</span>
-                <span class="fold-mark" aria-hidden="true"></span>
-              </summary>
-              <div class="fold-body">
-                <div class="card-head">
-                  <p class="card-note" style="margin:0">차수를 선택하면 그 차수 참여자끼리만 나눠 반영합니다. 전체 차수로 두면 참여자 전원이 나눕니다.</p>
-                  <button id="addAdjBtn" class="btn btn-secondary is-sm" type="button">＋ 항목 추가</button>
+            <!-- 선택 항목: 한 장의 카드에 한 줄씩. 접힌 줄에는 들어 있는 것을 짧게 적는다(renderFoldNotes) -->
+            <section class="card more" aria-label="선택 항목">
+              <details class="more-item" id="foldMeta">
+                <summary class="more-head"><span class="more-t">모임명과 날짜</span><span class="more-n" id="metaFoldNote"></span></summary>
+                <div class="more-body">
+                  <div class="meta-fields">
+                    <label for="eventTitle">모임명<input id="eventTitle" class="input" type="text" placeholder="예: 강남 저녁 모임" autocomplete="off" /></label>
+                    <label for="eventDate">날짜<input id="eventDate" class="input" type="date" /></label>
+                  </div>
                 </div>
-                <div id="adjList" class="adj-list"></div>
-                <p class="card-note">예: 서아 −4,000원 (먼저 귀가), 준호 +3,000원 (추가 주문). 더하거나 뺀 금액은 당사자를 뺀 같은 차수 참여자가 똑같이 나눕니다. 모임장도 그 차수에 참여했다면 함께 나눕니다.</p>
-              </div>
-            </details>
-
-            <!-- 정산 옵션 -->
-            <details class="card fold-card" id="foldOpts">
-              <summary class="fold-head">
-                <h2 class="card-title">정산 옵션</h2>
-                <span class="fold-note" id="optFoldNote">1원 그대로, 반올림</span>
-                <span class="fold-mark" aria-hidden="true"></span>
-              </summary>
-              <div class="fold-body">
+              </details>
+              <details class="more-item" id="foldAdj">
+                <summary class="more-head"><span class="more-t">개인별 추가와 차감</span><span class="more-n" id="adjFoldNote"></span></summary>
+                <div class="more-body">
+                  <div class="card-head">
+                    <p class="card-note">차수를 선택하면 그 차수 참여자끼리만 나눠 반영합니다. 전체 차수로 두면 참여자 전원이 나눕니다.</p>
+                    <button id="addAdjBtn" class="btn btn-secondary is-sm" type="button">＋ 항목 추가</button>
+                  </div>
+                  <div id="adjList" class="adj-list"></div>
+                  <p class="card-note">예: 서아 −4,000원 (먼저 귀가), 준호 +3,000원 (추가 주문). 더하거나 뺀 금액은 당사자를 뺀 같은 차수 참여자가 똑같이 나눕니다. 모임장도 그 차수에 참여했다면 함께 나눕니다.</p>
+                </div>
+              </details>
+              <details class="more-item" id="foldOpts">
+              <summary class="more-head"><span class="more-t">정산 옵션</span><span class="more-n" id="optFoldNote">1원 그대로, 반올림</span></summary>
+              <div class="more-body">
               <div class="opt-row">
                 <label id="unitLabel">1인 금액 단위</label>
                 <div class="opt-chips" id="unitChips" role="group" aria-labelledby="unitLabel">
@@ -852,15 +748,9 @@
               </div>
               </div>
             </details>
-
-            <!-- 영수증 -->
-            <details class="card fold-card" id="foldReceipt">
-              <summary class="fold-head">
-                <h2 class="card-title">영수증 <span class="badge-soft">선택</span></h2>
-                <span class="fold-note" id="receiptFoldNote">첨부 없음</span>
-                <span class="fold-mark" aria-hidden="true"></span>
-              </summary>
-              <div class="fold-body">
+              <details class="more-item" id="foldReceipt">
+              <summary class="more-head"><span class="more-t">영수증</span><span class="more-n" id="receiptFoldNote">첨부 없음</span></summary>
+              <div class="more-body">
               <div class="card-head">
                 <p class="card-note" style="margin:0">영수증 사진을 첨부하면 정산 이미지와 입금 확인 링크에 함께 담깁니다.</p>
                 <label class="mini-btn receipt-add-label" for="receiptInput">＋ 사진 추가</label>
@@ -876,28 +766,16 @@
               <p class="card-note">메시지 복사에는 사진이 실리지 않습니다. 결과 아래 영수증 보내기를 누르면 휴대폰에서는 공유 창으로, PC에서는 사진 복사로 채팅방에 올릴 수 있습니다. 페이지를 닫으면 첨부가 사라지므로 한 번에 진행해 주세요.</p>
               </div>
             </details>
-
-            <!-- 저장한 멤버 구성: 멤버가 둘 이상이거나 저장한 구성이 있을 때만 보인다 -->
-            <details class="card fold-card" id="favWrap">
-              <summary class="fold-head">
-                <h2 class="card-title" id="favLabel">저장한 멤버 구성</h2>
-                <span class="fold-note" id="favFoldNote">저장 없음</span>
-                <span class="fold-mark" aria-hidden="true"></span>
-              </summary>
-              <div class="fold-body">
+              <details class="more-item" id="favWrap">
+              <summary class="more-head"><span class="more-t" id="favLabel">저장한 멤버 구성</span><span class="more-n" id="favFoldNote">저장 없음</span></summary>
+              <div class="more-body">
                 <div class="card-head" style="justify-content:flex-end"><button id="saveGroupBtn" class="mini-btn" type="button">＋ 현재 구성 저장</button></div>
                 <div id="groupChips" class="group-chips" aria-labelledby="favLabel"></div>
               </div>
             </details>
-
-            <!-- 이전 정산 기록 -->
-            <details class="card fold-card" id="historyCard">
-              <summary class="fold-head">
-                <h2 class="card-title">이전 정산</h2>
-                <span class="fold-note" id="historyFoldNote">기록 없음</span>
-                <span class="fold-mark" aria-hidden="true"></span>
-              </summary>
-              <div class="fold-body">
+              <details class="more-item" id="historyCard">
+              <summary class="more-head"><span class="more-t">이전 정산</span><span class="more-n" id="historyFoldNote">기록 없음</span></summary>
+              <div class="more-body">
                 <div class="card-head">
                   <p class="card-note" style="margin:0">공유 링크를 만들면 자동으로 기록됩니다. 이 브라우저에 최대 30건을 보관합니다.</p>
                   <button id="saveHistoryBtn" class="mini-btn" type="button">＋ 현재 정산 기록</button>
@@ -905,6 +783,7 @@
                 <div id="historyList" class="history-list"></div>
               </div>
             </details>
+            </section>
 
             <div class="helper-row">
               <button id="loadSampleBtn" class="text-btn" type="button">예시 데이터 입력</button>
@@ -912,20 +791,36 @@
             </div>
           </div>
 
-          <!-- 우측: 결과. 위에서부터 숫자 요약, 보내기(카카오톡, 복사), 입금 현황, 정산 내용(이미지로 저장되는 부분), 그 밖의 버튼 -->
+          <!-- 보내기: 위에 1인 금액(사람마다 다르면 총 비용), 입금 정보, 카카오톡과 메시지 복사, 그 밖의 것은 글자 단추 -->
           <aside id="resultArea" class="calc-results" aria-label="정산 결과">
-            <p id="sampleTag" class="sample-tag" hidden>예시 데이터입니다. 실제 정산에는 내용을 지우고 입력해 주세요.</p>
-            <div id="calcHint" class="calc-hint" role="status" hidden></div>
-            <div id="warnTop" class="callout is-warn calc-warn" hidden></div>
-            <div id="summaryGrid" class="summary-grid"></div>
-
-            <div class="send-row">
-              <button id="kakaoShareBtn" class="btn btn-kakao" type="button"><svg class="ic is-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카카오톡으로 링크 보내기</button>
-              <button id="copyTextBtn" class="btn btn-primary" type="button">메시지 복사</button>
-            </div>
-            <p class="act-hint" id="sendHint">입금 확인 링크가 카드로 들어갑니다. 링크가 없으면 먼저 만듭니다.</p>
-
-            <div id="settleStatus" class="settle-status" hidden>
+            <section class="card send-card">
+              <div id="summaryGrid" class="sum"></div>
+              <p id="calcHint" class="calc-hint" role="status" hidden></p>
+              <div id="warnTop" class="callout is-warn calc-warn" hidden></div>
+              <div class="pay-box">
+                <span class="pay-k" id="payLabel">입금 정보</span>
+                <div role="group" aria-labelledby="payLabel">
+                  <p class="pay-sum" id="paySum" hidden><span id="paySumText"></span><button id="payEditBtn" class="text-btn" type="button">바꾸기</button></p>
+                  <div id="payFields" class="pay-fields">
+                    <input id="payBank" class="pf-in" type="text" placeholder="은행" aria-label="은행" autocomplete="off" />
+                    <input id="payHolder" class="pf-in" type="text" placeholder="예금주" aria-label="예금주" autocomplete="off" />
+                    <input id="payAccount" class="pf-in is-wide" type="text" inputmode="numeric" placeholder="계좌번호" aria-label="계좌번호" autocomplete="off" />
+                    <label class="pf-check"><input id="payKakao" type="checkbox" /><span>카카오페이 송금 가능</span></label>
+                  </div>
+                </div>
+              </div>
+              <div class="send-row">
+                <button id="kakaoShareBtn" class="btn btn-kakao" type="button"><svg class="ic is-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카카오톡으로 링크 보내기</button>
+                <button id="copyTextBtn" class="btn btn-primary" type="button">메시지 복사</button>
+              </div>
+              <div class="result-actions">
+                <button id="shareLinkBtn" class="text-btn" type="button"><svg class="ic is-sm" aria-hidden="true"><use href="#i-link"/></svg> 입금 확인 링크 만들기</button>
+                <button id="copyShareLinkBtn" class="text-btn" type="button" hidden><svg class="ic is-sm" aria-hidden="true"><use href="#i-link"/></svg> 링크 복사</button>
+                <button id="saveImageBtn" class="text-btn" type="button">이미지 저장</button>
+                <button id="sendReceiptBtn" class="text-btn" type="button" hidden>영수증 보내기</button>
+              </div>
+              <p id="receiptHint" class="act-hint" hidden>메시지에는 영수증 사진이 실리지 않습니다. 메시지를 붙여넣은 뒤 영수증 보내기로 사진을 따로 보내 주세요. 입금 확인 링크에는 영수증이 최대 2장 함께 담깁니다.</p>
+              <div id="settleStatus" class="settle-status" hidden>
               <div class="ss-top">
                 <span class="ss-title"><svg class="ic is-sm" aria-hidden="true"><use href="#i-coins"/></svg> 입금 현황 <b class="ss-count" id="ssCount">0/0</b></span>
                 <span class="ss-acts">
@@ -937,23 +832,17 @@
               <p class="ss-pending" id="ssPending"></p>
               <span class="ss-note">공유 링크를 만든 시점의 명단 기준입니다. 페이지를 열 때 한 번 확인합니다.</span>
             </div>
-
-            <section class="card receipt-shell" aria-label="공유용 정산 결과">
-              <div id="captureTarget" class="capture-target"></div>
             </section>
-
-            <div class="result-actions">
-              <button id="shareLinkBtn" class="btn btn-secondary btn-wide" type="button"><svg class="ic is-sm" aria-hidden="true"><use href="#i-link"/></svg> 입금 확인 링크 만들기</button>
-              <button id="copyShareLinkBtn" class="btn btn-secondary" type="button" hidden><svg class="ic is-sm" aria-hidden="true"><use href="#i-link"/></svg> 링크 복사</button>
-              <button id="saveImageBtn" class="btn btn-secondary" type="button">이미지 저장</button>
-              <button id="sendReceiptBtn" class="btn btn-secondary btn-wide" type="button" hidden>영수증 보내기</button>
-              <p id="receiptHint" class="act-hint" hidden>메시지에는 영수증 사진이 실리지 않습니다. 메시지를 붙여넣은 뒤 영수증 보내기로 사진을 따로 보내 주세요. 입금 확인 링크에는 영수증이 최대 2장 함께 담깁니다.</p>
-            </div>
           </aside>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- 이미지 저장에 쓰는 정산 안내 카드. 화면에는 보이지 않는다(같은 결과를 사람 줄에서 이미 본다). 이미지 저장을 누르면 이 카드를 그림으로 만든다 -->
+  <div class="capture-stage" aria-hidden="true" inert>
+    <div id="captureTarget" class="capture-target"></div>
+  </div>
 
   <footer class="site-footer">
     <div class="container">
@@ -992,7 +881,7 @@
     <a class="tab-item" href="places.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v7a2 2 0 0 0 4 0V3"/><path d="M7 10v11"/><path d="M17 3c-1.7 1.2-2.5 3-2.5 5.5S15.3 12 17 12v9"/></svg>맛집</a>
   </nav>
 
-  <!-- 폰에서만: 표가 길어 결과 쪽의 보내기 단추가 화면 밖에 있을 때 아래에 뜨는 같은 단추 -->
+  <!-- 폰에서만: 보내기 카드의 단추가 화면 밖에 있을 때 아래에 뜨는 같은 단추(푸터가 보이면 숨는다) -->
   <div class="mobile-bar" id="mobileBar" role="region" aria-label="정산 보내기" hidden>
     <button class="mb-btn is-kakao" id="mbKakao" type="button"><svg class="ic is-sm" aria-hidden="true"><use href="#i-chat"/></svg> 카카오톡으로 링크 보내기</button>
     <button class="mb-btn" id="mbCopy" type="button">메시지 복사</button>
@@ -1731,7 +1620,7 @@
       if (fold) $("paySumText").textContent = payText();
     }
     /* 인원만 나누기(예전의 '똑같이 나누기'): 참여 멤버 칸에 이름이 없을 때만. 금액 칸의 합 ÷ 인원(1인 금액 단위는 정산 옵션을 따른다).
-       인원은 표 바닥의 인원 칸에 적는다(이름을 적으면 그 칸은 이름 수를 보여 준다). 받는 사람은 모임장 칸, 없으면 예금주. 이름이 없으니 입금 확인 링크는 만들 수 없고 메시지만 복사한다 */
+       인원은 함께한 사람 맨 아래의 인원 칸에 적는다(이름을 적으면 그 칸은 사라진다). 받는 사람은 모임장 칸, 없으면 예금주. 이름이 없으니 입금 확인 링크는 만들 수 없고 메시지만 복사한다 */
     function namesTyped() { return parseNames(state.membersText).length > 0; }
     function roundsTotal() { return state.rounds.reduce((sum, r) => sum + Math.max(0, Math.round(Number(r.amount) || 0)), 0); }
     function quickCalc() {
@@ -1837,31 +1726,36 @@
     }
 
     /* ============================================================
-       정산표: 사람이 줄, 차수가 칸
+       정산 카드(156차): 금액(차수)과 함께한 사람
        ------------------------------------------------------------
-       buildSheet  표를 통째로 다시 만든다(차수나 이름의 가짓수가 달라졌을 때, 저장한 것을 불러왔을 때).
-                   초점이 표 안에 있었으면 같은 칸으로 돌려준다.
-       syncSheet   칸의 값만 고친다(참석 표시, 결제자 목록, 인원, 1인, 보낼 금액). 마디를 새로 만들지 않아
-                   치는 중에도 초점이 남고, 다른 칸을 누르는 중에 누른 칸이 사라지지 않는다.
-                   표가 지금 상태와 다른 모양이면(sheetSig) 먼저 buildSheet 를 부른다.
-       이름 칸은 Enter 를 누르거나 칸을 떠날 때 반영한다(commitName). 그 줄만 고친다.
-       칸을 찾을 때는 자리(몇째 줄, 몇째 칸)가 아니라 data-field, data-action, data-round-id, 줄의 data-name 을 쓴다:
-       표의 모양을 바꿔도 동작이 따라오게.
+       renderRounds  금액 칸을 다시 만든다(차수가 늘거나 줄었을 때, 저장한 것을 불러왔을 때).
+       renderPeople  사람 줄을 다시 만든다(이름이 늘거나 줄었을 때, 추가와 차감 칸을 펴거나 접었을 때,
+                     이름 없이 인원만 나누는 꼴로 바뀔 때). 둘 다 초점이 그 안에 있었으면 같은 칸으로 돌려준다.
+       syncCalc      칸의 값만 고친다(결제자 목록, 참석한 사람, 보낼 금액, 인원). 마디를 새로 만들지 않아
+                     치는 중에도 초점이 남고, 누르는 중인 단추가 사라지지 않는다.
+                     모양이 지금 상태와 다르면(roundsSig, peopleSig) 먼저 다시 만든다(한글을 조합하는 동안은 미룬다).
+       칸은 자리(몇째 줄)가 아니라 data-field, data-action, data-round-id, 줄의 data-kind 와 data-name 으로 찾는다.
+       화면 폭을 재서 맞추는 값은 없다. 칸은 폭이 모자라면 줄을 바꿔 흐르고, 옆으로 미는 칸이나 붙어 있는 칸이 없다
        ============================================================ */
-    const TOGGLE_HTML = `<button class="sh-tg" type="button" data-action="toggle"><svg class="sh-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></button>`;
-    let sheetComposing = false;   // 한글을 조합하는 동안에는 표를 다시 만들지 않는다(조합이 끊긴다)
+    let sheetComposing = false;   // 한글을 조합하는 동안에는 칸을 다시 만들지 않는다(조합이 끊긴다)
     let hostAtFocus = null;       // 모임장 칸에 들어설 때의 이름(칸을 떠날 때 이름을 고친 것인지 본다)
 
-    /* 표의 멤버 줄: 참여 멤버 글(membersText)의 이름들. 모임장과 같은 이름의 줄은 만들어 두되 숨긴다(모임장 줄이 그 사람이다) */
+    /* 멤버 줄: 참여 멤버 글(membersText)의 이름들. 모임장과 같은 이름의 줄은 만들어 두되 숨긴다(모임장 줄이 그 사람이다) */
     function sheetNames() { return parseNames(state.membersText); }
     /* 추가와 차감 칸: 이름을 적었고, 항목이 하나라도 있거나 펼쳐 두었을 때 보인다 */
     let adjColOpen = false;       // 펼쳐 두었는지(저장하지 않는다)
     const adjSign = {};           // 아직 금액을 적지 않은 사람의 부호(이름별 1 또는 -1, 저장하지 않는다)
     function adjColOn() { return namesTyped() && (adjColOpen || state.adjustments.length > 0); }
     function adjOf(name) { return state.adjustments.filter((a) => sameName(a.name, name)); }
-    function adjOne(name) { const list = adjOf(name); return list.length === 1 && !list[0].round ? list[0] : null; }   // 표에서 바로 고치는 한 건(전체 차수)
-    function rowName(tr) { return tr.dataset.kind === "host" ? cleanName(state.hostName) : (tr.dataset.name || ""); }
-    function sheetSig() { return JSON.stringify([state.rounds.map((r) => r.id), sheetNames(), adjColOn()]); }
+    function adjOne(name) { const list = adjOf(name); return list.length === 1 && !list[0].round ? list[0] : null; }   // 줄에서 바로 고치는 한 건(전체 차수)
+    function rowOf(el) { return el && el.closest ? el.closest("[data-kind]") : null; }
+    /* 보이는 칸인지. checkVisibility 는 iOS 17.4 전의 사파리에 없다(없으면 상자가 있는지로 본다) */
+    function shown(el) { return el.checkVisibility ? el.checkVisibility() : !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
+    function rowName(row) { return row.dataset.kind === "host" ? cleanName(state.hostName) : (row.dataset.name || ""); }
+    /* 칸의 모양: 금액은 차수의 가짓수, 사람은 이름과 추가와 차감 칸과 인원만 줄. 값(금액, 이름의 글자)은 모양에 넣지 않는다 */
+    function roundsSig() { return state.rounds.map((r) => r.id).join("|"); }
+    function peopleShape() { return JSON.stringify([adjColOn(), namesTyped()]); }
+    function peopleSig() { return JSON.stringify([sheetNames(), adjColOn(), namesTyped()]); }
     function setCell(el, html) { if (el && el._h !== html) { el.innerHTML = html; el._h = html; } }
     /* 이름이 바뀌면 그 이름을 가리키던 것(차수의 빠진 사람과 결제자, 추가와 차감)도 따라 바꾼다 */
     function renameRefs(from, to) {
@@ -1876,170 +1770,77 @@
       if (!el || !el.dataset) return null;
       const what = el.dataset.field || el.dataset.action;
       if (!what) return null;
-      const tr = el.closest("tr");
-      return [what, el.dataset.roundId || "", tr && tr.dataset.kind === "member" ? tr.dataset.name : ""].join("|");
+      const row = rowOf(el);
+      return [what, el.dataset.roundId || "", el.dataset.name || (row && row.dataset.kind === "member" ? row.dataset.name : "")].join("|");
     }
-    function findCell(key) { return [...$("sheet").querySelectorAll("[data-field], [data-action]")].find((el) => cellKey(el) === key) || null; }
-
-    function sheetRowHTML(kind, name) {
-      const cells = state.rounds.map((r) => `<td class="sh-tgc" data-round-id="${escapeHTML(r.id)}"></td>`).join("") + (adjColOn() ? `<td class="sh-adjc"></td>` : "") + `<td class="sh-calc sh-due"></td>`;
-      if (kind === "host") {
-        return `<tr data-kind="host"><th scope="row" class="sh-name is-host"><span class="sh-tag">모임장</span><input id="hostName" class="sh-in sh-nm" type="text" placeholder="예: 엑서" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" aria-label="모임장" data-field="host" value="${escapeHTML(state.hostName)}" /></th>${cells}</tr>`;
-      }
-      if (kind === "new") {
-        return `<tr data-kind="new"><th scope="row" class="sh-name is-new"><input id="memberAdd" class="sh-in sh-nm" type="text" placeholder="이름 추가" list="memberAdd-list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" aria-label="멤버 이름 추가" data-field="member-new" /></th>${cells}</tr>`;
-      }
-      const n = escapeHTML(name);
-      return `<tr data-kind="member" data-name="${n}"><th scope="row" class="sh-name"><input class="sh-in sh-nm" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" aria-label="멤버 이름" data-field="member-name" value="${n}" /><button class="sh-x" type="button" data-action="del-member" aria-label="${n} 빼기">×</button></th>${cells}</tr>`;
-    }
-
-    function buildSheet() {
-      const table = $("sheet"), wrap = $("sheetWrap");
+    function findCell(key, box) { return [...(box || $("calcCard")).querySelectorAll("[data-field], [data-action]")].find((el) => cellKey(el) === key) || null; }
+    /* 다시 만들기. 초점이 그 안에 있었으면 같은 칸(같은 이름표의 칸)으로 돌려준다 */
+    function rebuild(box, html, sig) {
       const act = document.activeElement;
-      const key = act && table.contains(act) ? cellKey(act) : null;
+      const key = act && box.contains(act) ? cellKey(act) : null;
       const caret = key && typeof act.selectionStart === "number" ? [act.selectionStart, act.selectionEnd] : null;
-      const sx = wrap.scrollLeft, sy = wrap.scrollTop;
-      const multi = state.rounds.length > 1, adj = adjColOn();
-      const blank = adj ? `<td class="sh-calc"></td>` : "";
-      const each = (fn) => state.rounds.map((r, i) => fn(r, i + 1, escapeHTML(r.id))).join("");
-      table.innerHTML = `
-        <caption class="sr-only">차수마다 참여하지 않은 사람만 눌러서 제외합니다. 결제자를 선택하면 받을 금액이 결제자별로 정리됩니다.</caption>
-        <colgroup><col class="c-name" />${each(() => `<col />`)}${adj ? `<col class="c-adj" />` : ""}<col class="c-pay" /></colgroup>
-        <thead>
-          <tr>
-            <th scope="col" class="sh-corner"><button class="sh-add" id="addRoundBtn" type="button" data-action="add-round">＋ 차수 추가</button></th>${each((r, no, id) => `
-            <th scope="col" class="sh-round"><span class="sh-rhead"><span class="sh-rn">${no}차</span>${multi ? `<button class="sh-x" type="button" data-action="del-round" data-round-id="${id}" aria-label="${no}차 삭제">×</button>` : ""}</span>${multi || r.name ? `<input class="sh-in sh-rname" type="text" placeholder="예: 고기집" autocomplete="off" aria-label="${no}차 이름" value="${escapeHTML(r.name)}" data-field="round-name" data-round-id="${id}" />` : ""}</th>`)}
-${adj ? `
-            <th scope="col" class="sh-round"><span class="sh-rhead"><span class="sh-rn">추가와 차감</span>${state.adjustments.length ? "" : `<button class="sh-x" type="button" data-action="adjcol-close" aria-label="추가와 차감 칸 닫기">×</button>`}</span></th>` : ""}
-            <th scope="col" class="sh-paycol">보낼 금액<button class="sh-adjopen" type="button" data-action="adjcol-open" hidden>＋ 추가와 차감</button></th>
-          </tr>
-          <tr>
-            <th scope="row" class="sh-lab">금액</th>${each((r, no, id) => `
-            <td><input class="sh-in sh-amt" type="text" inputmode="numeric" placeholder="금액" autocomplete="off" enterkeyhint="enter" aria-label="${no}차 금액(원)" value="${r.amount ? formatNumber(r.amount) : ""}" data-field="round-amount" data-round-id="${id}" /></td>`)}
-${blank}
-            <td class="sh-calc sh-total" id="shTotal"></td>
-          </tr>
-          <tr>
-            <th scope="row" class="sh-lab">결제</th>${each((r, no, id) => `
-            <td><select class="sh-in sh-sel" aria-label="${no}차 결제자 선택" data-field="round-payer" data-round-id="${id}"></select></td>`)}${blank}
-            <td class="sh-calc"></td>
-          </tr>
-        </thead>
-        <tbody>${sheetRowHTML("host")}${sheetNames().map((n) => sheetRowHTML("member", n)).join("")}${sheetRowHTML("new")}</tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" class="sh-lab" id="shCountLab"></th>${each((r, no, id) => `
-            <td class="sh-calc sh-cnt" data-round-id="${id}"><button class="sh-all" type="button" data-action="toggle-all" data-round-id="${id}" hidden><span class="sh-n"></span><span class="sh-allt"></span></button></td>`)}
-${blank}
-            <td class="sh-calc sh-fin" id="shCountAll"></td>
-          </tr>
-          <tr>
-            <th scope="row" class="sh-lab">1인</th>${each((r, no, id) => `
-            <td class="sh-calc sh-per" data-round-id="${id}"></td>`)}
-${blank}
-            <td class="sh-calc sh-fin" id="shPerAll"></td>
-          </tr>
-        </tfoot>`;
-      table.style.setProperty("--n", String(state.rounds.length));
-      table.style.setProperty("--a", adj ? "1" : "0");
-      table.classList.toggle("has-adj", adj);
-      table.dataset.sig = sheetSig();
-      wrap.scrollLeft = sx; wrap.scrollTop = sy;
-      syncSheet(true);
-      measureSheet();
-      const back = key ? findCell(key) : null;
+      box.innerHTML = html;
+      box.dataset.sig = sig;
+      const back = key ? findCell(key, box) : null;
       if (back) {
         back.focus({ preventScroll: true });
         if (caret && back.setSelectionRange) { try { back.setSelectionRange(caret[0], caret[1]); } catch (e) {} }
       }
     }
 
-    /* 머리 줄과 바닥 줄이 붙을 자리: 줄 높이를 재서 넣는다(높이를 스타일에 적어 두면 글자 크기나 줄 수가 바뀔 때 어긋난다) */
-    function measureSheet() {
-      const table = $("sheet"), wrap = $("sheetWrap");
-      if (!table.tHead || !table.tFoot) return;
-      fitCols();
-      let top = 0;
-      [...table.tHead.rows].forEach((tr) => { tr.style.setProperty("--t", top + "px"); top += Math.floor(tr.getBoundingClientRect().height); });
-      let bottom = 0;
-      [...table.tFoot.rows].reverse().forEach((tr) => { tr.style.setProperty("--b", bottom + "px"); bottom += Math.floor(tr.getBoundingClientRect().height); });
-      // 칸으로 초점이 옮겨 갈 때 붙어 있는 줄에 가리지 않게
-      wrap.style.scrollPaddingTop = top + "px";
-      wrap.style.scrollPaddingBottom = (getComputedStyle(table.tFoot.rows[0].cells[1]).position === "sticky" ? bottom : 0) + "px";
+    /* 금액 칸. 차수가 하나면 큰 금액 칸 하나(이름을 붙여 둔 것이면 이름 칸도), 결제한 사람은 그 아래 한 줄.
+       둘부터는 차수마다 번호와 금액, 지우기, 그 아래에 이름과 결제한 사람, 참석한 사람(이름 단추) */
+    function roundHTML(r, i, multi) {
+      const id = escapeHTML(r.id), no = i + 1, pre = multi ? `${no}차 ` : "";
+      const name = multi || r.name ? `<input class="rd-name" type="text" placeholder="예: 고기집" autocomplete="off" enterkeyhint="enter" aria-label="${no}차 이름" value="${escapeHTML(r.name)}" data-field="round-name" data-round-id="${id}" />` : "";
+      const amt = `<label class="rd-amt"><input type="text" inputmode="numeric" placeholder="0" autocomplete="off" enterkeyhint="enter" aria-label="${pre}금액(원)" value="${r.amount ? formatNumber(r.amount) : ""}" data-field="round-amount" data-round-id="${id}" /><span aria-hidden="true">원</span></label>`;
+      const payer = `<label class="rd-payer"><span>결제</span><select class="rd-sel" aria-label="${pre}결제자 선택" data-field="round-payer" data-round-id="${id}"></select></label>`;
+      if (!multi) return `<div class="rd${name ? " is-named" : ""}" data-round-id="${id}">${name}${amt}${payer}</div>`;
+      return `<div class="rd is-multi" data-round-id="${id}"><span class="rd-no">${no}차</span>${amt}<button class="rd-del" type="button" data-action="del-round" data-round-id="${id}" aria-label="${no}차 삭제">×</button><div class="rd-line">${name}${payer}</div><div class="rd-who" data-round-id="${id}"></div></div>`;
+    }
+    function renderRounds() {
+      const multi = state.rounds.length > 1;
+      rebuild($("rounds"), state.rounds.map((r, i) => roundHTML(r, i, multi)).join(""), roundsSig());
+      $("rounds").querySelectorAll('[data-field="round-name"]').forEach(fitRoundName);
+    }
+    /* 좁은 꼴에서 차수 이름 칸과 결제한 사람이 한 줄을 나눠 쓴다. 이름이 길면 칸의 기본 폭을 늘려 결제한 사람이 다음 줄로 가게 한다(넓은 꼴에서는 쓰이지 않는다) */
+    function fitRoundName(el) { el.style.flexBasis = Math.min(360, Math.max(100, [...el.value].length * 16 + 28)) + "px"; }
+
+    /* 사람 줄. 모임장 줄(맨 위), 멤버 줄, 이름을 더하는 칸, 이름이 없을 때만 인원 칸 */
+    function personHTML(kind, name) {
+      const adj = adjColOn() ? `<span class="pr-adj sh-adjc"></span>` : "";
+      const due = `<span class="pr-due sh-due"></span>`;
+      const typing = `type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter"`;
+      if (kind === "host") return `<div class="pr is-host" data-kind="host"><span class="pr-name"><span class="pr-tag">모임장</span><input id="hostName" class="pr-in" ${typing} placeholder="예: 엑서" aria-label="모임장" data-field="host" value="${escapeHTML(state.hostName)}" /></span>${adj}${due}<span class="pr-x" aria-hidden="true"></span></div>`;
+      if (kind === "new") return `<div class="pr is-new" data-kind="new"><span class="pr-name"><input id="memberAdd" class="pr-in" ${typing} placeholder="이름 추가" list="memberAdd-list" aria-label="멤버 이름 추가" data-field="member-new" /></span></div>`;
+      if (kind === "count") return `<div class="pr is-count" data-kind="count"><span class="pr-lab" id="quickCountLab">이름 없이 인원만<small>나 포함</small></span><label class="qc"><input id="quickCount" type="text" inputmode="numeric" placeholder="예: 4" autocomplete="off" enterkeyhint="done" aria-labelledby="quickCountLab" data-field="quick-count" value="${state.quick.count ? String(state.quick.count) : ""}" /><i>명</i></label></div>`;
+      const n = escapeHTML(name);
+      return `<div class="pr" data-kind="member" data-name="${n}"><span class="pr-name"><input class="pr-in" ${typing} aria-label="멤버 이름" data-field="member-name" value="${n}" /></span>${adj}${due}<button class="pr-x" type="button" data-action="del-member" aria-label="${n} 빼기">×</button></div>`;
+    }
+    function renderPeople() {
+      const adj = adjColOn(), named = namesTyped();
+      const head = adj ? `<div class="pr-head"><span></span><span class="pr-hadj">추가와 차감<button class="pr-hx" type="button" data-action="adjcol-close" aria-label="추가와 차감 칸 닫기">×</button></span><span>보낼 금액</span><span></span></div>` : "";
+      const rows = [personHTML("host")].concat(sheetNames().map((n) => personHTML("member", n)), [personHTML("new")], named ? [] : [personHTML("count")]);
+      $("people").classList.toggle("has-adj", adj);
+      rebuild($("people"), head + rows.join(""), peopleSig());
     }
 
-    /* 가운데 칸의 폭: 가운데 칸(차수, 추가와 차감)이 이름 칸과 보낼 금액 칸 사이에 다 들어가지 않으면, 들어가는 수만큼이 그 사이를 꼭 채우게 맞춘다.
-       스타일의 폭 그대로 두면 끝의 칸이 고정된 칸 밑에 반쯤 걸쳐서, 걸친 칸의 글자가 옆 칸의 것처럼 읽힌다(부호가 보낼 금액 앞에 붙어 보인다).
-       사이의 폭은 재서 구한다: 스타일의 칸 폭이나 화면 폭, 카드의 여백이 바뀌어도 따라간다. 다 들어갈 때는 손대지 않는다(남는 폭은 표가 고르게 나눈다) */
-    function fitCols() {
-      const table = $("sheet"), wrap = $("sheetWrap"), head = table.tHead && table.tHead.rows[0];
-      if (!head || head.cells.length < 3) return;
-      const cells = head.cells, mid = cells.length - 2;
-      const base = parseFloat(getComputedStyle(wrap).getPropertyValue("--c-round"));   // 스타일이 정한 가장 좁은 폭(표에 덮어쓴 값이 아니라 카드의 값)
-      const room = wrap.clientWidth - cells[0].getBoundingClientRect().width - cells[cells.length - 1].getBoundingClientRect().width;
-      let w = "";
-      if (base > 0 && room >= base && mid * base > room + 0.5) w = (Math.round((room / Math.floor((room + 0.5) / base)) * 100) / 100) + "px";
-      if (table.style.getPropertyValue("--c-round") !== w) {
-        if (w) table.style.setProperty("--c-round", w); else table.style.removeProperty("--c-round");
-        // 폭이 바뀌었으면 밀어 둔 자리도 칸의 경계에 맞춘다
-        const step = parseFloat(w);
-        if (step > 0 && wrap.scrollLeft > 0) wrap.scrollLeft = Math.round(wrap.scrollLeft / step) * step;
-      }
-      fitAdj(true);
-      syncEdges();
-    }
-
-    /* 옆으로 더 있는지: 표가 옆으로 밀리면 s, 왼쪽에 가려진 칸이 있으면 l, 오른쪽이면 r 을 적는다(그림자와 '추가와 차감' 단추가 이것을 본다) */
-    function syncEdges() {
-      const wrap = $("sheetWrap"), max = wrap.scrollWidth - wrap.clientWidth;
-      const more = max > 1 ? "s" + (wrap.scrollLeft > 1 ? "l" : "") + (wrap.scrollLeft < max - 1 ? "r" : "") : "";
-      if (wrap.dataset.more !== more) wrap.dataset.more = more;
-    }
-
-    /* 추가와 차감 금액이 칸에 다 보이는지: 넘치면 부호 단추를 좁히고 자간을 줄인다(is-long). 그래도 넘치면 말줄임으로 보인다(숫자가 잘려 다른 금액처럼 보이지 않게).
-       글자 수로 어림하지 않고, 같은 글꼴을 입힌 보이지 않는 자로 글자 폭을 잰다: 칸 폭과 글꼴이 바뀌어도 맞는다(폰은 입력 글씨가 16px 로 커진다).
-       값과 칸 폭이 그대로인 칸은 다시 재지 않는다. 글꼴이나 칸 폭이 바뀌었을 수 있을 때는 again 을 주어 모두 다시 잰다 */
-    let adjRuler = null;
-    function fitAdj(again) {
-      const list = [...$("sheet").querySelectorAll('[data-field="sheet-adj"]')];
-      if (!list.length) return;
-      const todo = list.filter((inp) => {
-        const key = inp.value + "|" + inp.closest("td").clientWidth;
-        if (!again && inp._fit === key) return false;
-        inp._fit = key;
-        return true;
+    /* 차수마다 참석한 사람: 이름 단추(누르면 그 차수에서 빠진다). 있는 단추는 그대로 두고 더하고 빼기만 한다(누르는 중인 단추가 사라지지 않게) */
+    function syncWho(box, r, pool, no) {
+      const have = new Map([...box.children].map((b) => [b.dataset.name, b]));
+      pool.forEach((n, i) => {
+        let b = have.get(n);
+        if (!b) {
+          b = document.createElement("button");
+          b.type = "button"; b.className = "rd-chip"; b.dataset.action = "toggle"; b.dataset.roundId = r.id; b.dataset.name = n; b.textContent = n;
+        }
+        have.delete(n);
+        if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null);
+        const on = !r.excluded.includes(n);
+        if (b.getAttribute("aria-pressed") !== String(on)) b.setAttribute("aria-pressed", String(on));
+        b.setAttribute("aria-label", `${n} ${no}차 ${on ? "참석" : "빠짐"}`);
       });
-      if (!todo.length) return;
-      if (!adjRuler) {
-        adjRuler = document.createElement("span");
-        adjRuler.className = "sh-ruler";
-        adjRuler.setAttribute("aria-hidden", "true");
-        $("sheetWrap").after(adjRuler);
-      }
-      todo.forEach((inp) => {
-        const box = inp.parentNode;
-        box.classList.remove("is-long");
-        if (!inp.value) return;
-        const cs = getComputedStyle(inp);
-        ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontVariantNumeric", "fontFeatureSettings", "letterSpacing"].forEach((k) => { adjRuler.style[k] = cs[k]; });
-        adjRuler.textContent = inp.value;
-        const need = adjRuler.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-        if (need > inp.clientWidth + 0.5) box.classList.add("is-long");
-      });
-    }
-
-    /* 표의 높이: 첫 화면에서 표가 끝까지 보이게, 표 위아래에 놓인 것들의 높이를 재서 화면 높이에서 뺄 값(--sheet-off)을 넣는다.
-       넓은 화면은 표 아래의 양식 줄까지, 폰은 아래 탭바와 보내기 바 위까지. 머리 띠나 표 머리의 높이를 스타일에 숫자로 적어 두면
-       그쪽을 고칠 때마다 어긋난다(스타일에 적힌 값은 스크립트가 돌기 전의 어림값이다) */
-    function fitSheet() {
-      const wrap = $("sheetWrap"), card = wrap.closest(".card");
-      const wr = wrap.getBoundingClientRect();
-      const above = wr.top + window.scrollY;                             // 문서 맨 위에서 표까지(상단 바, 머리 띠, 표 머리, 불러온 모임 목록)
-      const below = card.getBoundingClientRect().bottom - wr.bottom;     // 표 아래의 양식 줄
-      const tab = document.querySelector(".bottom-tabbar");
-      const tabH = tab && getComputedStyle(tab).display !== "none" ? tab.offsetHeight : 0;
-      const barH = getComputedStyle($("mobileBar")).position === "fixed" ? 66 : 0;   // 폰의 보내기 바(떠 있지 않을 때도 자리를 남긴다)
-      card.style.setProperty("--sheet-off", Math.round(above + (barH ? barH + tabH : below) + 8) + "px");
+      have.forEach((b) => b.remove());
     }
 
     /* 한 사람의 '보낼 금액' 칸: 보낼 돈(받는 사람이 여럿이면 사람별로 한 줄씩), 결제한 사람은 받을 돈 */
@@ -2053,80 +1854,38 @@ ${blank}
       return out || (c.totalAmount ? `<span class="sh-none">-</span>` : "");
     }
 
-    function syncSheet(built, calced) {
-      const table = $("sheet");
-      if (!built && table.dataset.sig !== sheetSig() && !sheetComposing) { buildSheet(); return; }
-      const c = calced || calc();
-      const named = namesTyped(), q = named ? null : quickCalc();
-      const host = cleanName(state.hostName), pool = c.members;
-      const flipped = table.classList.contains("is-named") !== named;
-      table.classList.toggle("is-named", named);
+    function syncCalc(c) {
+      if ($("rounds").dataset.sig !== roundsSig() && !sheetComposing) renderRounds();
+      if ($("people").dataset.sig !== peopleSig() && !sheetComposing) renderPeople();
+      const named = namesTyped(), host = cleanName(state.hostName), pool = c.members;
       const no = {}; state.rounds.forEach((r, i) => { no[r.id] = i + 1; });
-      const activeOf = (r) => pool.filter((n) => !r.excluded.includes(n));
 
-      // 머리: 총 비용, 결제자 목록
+      // 금액: 차수가 둘 이상이면 머리에 합계, 차수마다 결제자 목록과 참석한 사람
       const total = named ? c.totalAmount : roundsTotal();
-      setCell($("shTotal"), total ? `<b${total >= 1000000 ? ' class="is-long"' : ""}>${formatWon(total)}</b>` : "");
-      table.querySelectorAll('select[data-field="round-payer"]').forEach((sel) => {
+      setCell($("shTotal"), state.rounds.length > 1 && total ? formatWon(total) : "");
+      $("rounds").querySelectorAll(".rd-payer").forEach((el) => { el.hidden = !named; });   // 이름이 없으면 결제자와 참석한 사람을 고를 수 없다
+      $("rounds").querySelectorAll('select[data-field="round-payer"]').forEach((sel) => {
         const r = findRound(sel.dataset.roundId);
         if (r && document.activeElement !== sel) setCell(sel, payerOptions(r.payer));
       });
+      $("rounds").querySelectorAll(".rd-who").forEach((box) => { const r = findRound(box.dataset.roundId); if (r) syncWho(box, r, named ? pool : [], no[r.id]); });
 
-      // 줄: 참석 표시와 보낼 금액
-      [...table.tBodies[0].rows].forEach((tr) => {
-        const kind = tr.dataset.kind, name = kind === "host" ? host : (tr.dataset.name || "");
-        if (kind === "member") tr.hidden = sameName(name, host);
-        const live = named && kind !== "new" && !tr.hidden && !!name && pool.includes(name);
-        tr.querySelectorAll("td.sh-tgc").forEach((td) => {
-          const r = findRound(td.dataset.roundId);
-          let b = td.firstElementChild;
-          if (!live || !r) { if (b) b.hidden = true; return; }
-          if (!b) { td.innerHTML = TOGGLE_HTML; b = td.firstElementChild; b.dataset.roundId = r.id; }
-          const on = !r.excluded.includes(name);
-          b.hidden = false;
-          b.dataset.name = name;
-          b.setAttribute("aria-pressed", String(on));
-          b.setAttribute("aria-label", `${name} ${no[r.id]}차 ${on ? "참석" : "빠짐"}`);
-        });
-        setCell(tr.querySelector(".sh-due"), live ? dueHTML(c, name) : "");
-        const ad = tr.querySelector("td.sh-adjc");
+      // 사람: 보낼 금액과 추가와 차감
+      [...$("people").children].forEach((row) => {
+        const kind = row.dataset.kind;
+        if (kind !== "host" && kind !== "member") return;
+        const name = rowName(row);
+        if (kind === "member") row.hidden = sameName(name, host);
+        const live = named && !row.hidden && !!name && pool.includes(name);
+        setCell(row.querySelector(".sh-due"), live ? dueHTML(c, name) : "");
+        const ad = row.querySelector(".sh-adjc");
         if (ad) syncAdjCell(ad, live ? name : "");
       });
-      const opener = table.querySelector('[data-action="adjcol-open"]');
-      if (opener) opener.hidden = !named;
-
-      // 바닥: 차수마다 인원과 1인 금액, 오른쪽 끝에 전체 인원과 1인(이름을 적지 않았으면 인원을 적는 칸)
-      table.querySelectorAll("td.sh-cnt").forEach((td) => {
-        const r = findRound(td.dataset.roundId), b = td.firstElementChild;
-        if (!r || !b) return;
-        b.hidden = !named;
-        if (!named) return;
-        const n = activeOf(r).length, allOn = pool.length > 0 && n === pool.length;
-        b.querySelector(".sh-n").textContent = `${n}명`;
-        b.querySelector(".sh-allt").textContent = allOn ? "전체 끄기" : "전체 켜기";
-        b.setAttribute("aria-label", `${no[r.id]}차 ${n}명 참석, ${allOn ? "전체 끄기" : "전체 켜기"}`);
-      });
-      table.querySelectorAll("td.sh-per").forEach((td) => {
-        const r = findRound(td.dataset.roundId);
-        if (!r) return;
-        const amount = Math.max(0, Math.round(Number(r.amount) || 0)), n = activeOf(r).length;
-        setCell(td, named && amount && n ? `${formatWon(Math.floor(amount / n))}${amount % n ? "~" : ""}` : "");
-      });
-      setCell($("shCountLab"), named ? "인원" : `이름 없이 인원만<small>나 포함</small>`);
-      const all = $("shCountAll");
-      all.classList.toggle("is-input", !named);
-      if (named) {
-        all.dataset.mode = "names";
-        setCell(all, `<span>${c.totalAmount ? c.perPerson.count : pool.length}명</span>`);
-      } else if (all.dataset.mode !== "count") {
-        // 인원 칸은 한 번만 만든다(치는 중에 다시 만들지 않는다)
-        all.dataset.mode = "count"; all._h = null;
-        all.innerHTML = `<label class="sh-qc"><input id="quickCount" class="sh-in sh-amt" type="text" inputmode="numeric" placeholder="예: 4" autocomplete="off" enterkeyhint="done" aria-label="이름 없이 인원만, 나 포함" data-field="quick-count" value="${state.quick.count ? String(state.quick.count) : ""}" /><i>명</i></label>`;
-      }
-      setCell($("shPerAll"), named
-        ? (c.totalAmount && c.perPerson.uniform ? `<b>${formatWon(c.perPerson.value)}</b>` : "")
-        : (q ? `<b>${formatWon(q.per)}</b>` : ""));
-      if (flipped) measureSheet(); else fitAdj();
+      const hx = $("people").querySelector('[data-action="adjcol-close"]');
+      if (hx) hx.hidden = state.adjustments.length > 0;   // 항목이 있으면 접을 수 없다(접으면 계산에 든 금액이 안 보인다)
+      const op = $("calcCard").querySelector('[data-action="adjcol-open"]');
+      if (op) op.hidden = !named || adjColOn();
+      setCell($("pplCount"), named ? `${pool.length}명` : (state.quick.count ? `${state.quick.count}명` : ""));
     }
 
     /* 한 사람의 추가와 차감 칸. 전체 차수 한 건(또는 아직 없음)이면 부호 단추와 금액 칸으로 바로 고치고,
@@ -2142,7 +1901,7 @@ ${blank}
       }
       if (td._mode !== "one") {
         td._mode = "one";
-        td.innerHTML = `<span class="sh-adj"><button class="sh-sg" type="button" data-action="adj-flip"></button><input class="sh-in sh-amt" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="enter" data-field="sheet-adj" /></span>`;
+        td.innerHTML = `<span class="sh-adj"><button class="sh-sg" type="button" data-action="adj-flip"></button><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="enter" data-field="sheet-adj" /></span>`;
       }
       const sign = one ? (one.sign === -1 ? -1 : 1) : (adjSign[name] === -1 ? -1 : 1);
       const sg = td.querySelector(".sh-sg"), inp = td.querySelector("input");
@@ -2154,7 +1913,7 @@ ${blank}
       if (document.activeElement !== inp) inp.value = one && one.amount ? formatNumber(one.amount) : "";
     }
 
-    /* 이름 더하기: 새 줄 칸 바로 위에 줄을 끼운다(표를 다시 만들지 않는다). 더한 수를 돌려준다 */
+    /* 이름 더하기: 이름을 더하는 칸 바로 위에 줄을 끼운다(다시 만들지 않는다). 더한 수를 돌려준다 */
     function addMembers(list) {
       const host = cleanName(state.hostName), names = sheetNames(), add = [], dup = [];
       (list || []).forEach((raw) => {
@@ -2164,20 +1923,20 @@ ${blank}
       });
       if (dup.length && !add.length) showToast(`${dup[0]} 님은 이미 목록에 있습니다.`);
       if (!add.length) return 0;
-      const before = sheetSig(), wasOn = adjColOn();
+      const before = peopleSig(), shape = peopleShape();
       state.membersText = names.concat(add).join("\n");
       state.sample = false;
-      const slot = $("sheet").querySelector('tr[data-kind="new"]');
-      if (slot && $("sheet").dataset.sig === before && adjColOn() === wasOn) {   // 칸의 가짓수가 그대로일 때만 줄을 끼운다(아니면 다음에 표를 다시 만든다)
-        slot.insertAdjacentHTML("beforebegin", add.map((n) => sheetRowHTML("member", n)).join(""));
-        $("sheet").dataset.sig = sheetSig();
+      const box = $("people"), slot = box.querySelector('[data-kind="new"]');
+      if (slot && box.dataset.sig === before && peopleShape() === shape) {   // 줄의 가짓수가 그대로일 때만 줄을 끼운다(아니면 다음에 다시 만든다)
+        slot.insertAdjacentHTML("beforebegin", add.map((n) => personHTML("member", n)).join(""));
+        box.dataset.sig = peopleSig();
       }
       renderMembers(); renderAdjustments(); renderAndSave();
       return add.length;
     }
     function addMemberName(name) { return addMembers([name]) > 0; }
-    function removeMember(name, tr) {
-      const wasOn = adjColOn();
+    function removeMember(name, row) {
+      const shape = peopleShape();
       state.membersText = sheetNames().filter((n) => !sameName(n, name)).join("\n");
       let payerRounds = 0;
       state.rounds.forEach((r) => {
@@ -2187,16 +1946,16 @@ ${blank}
       });
       if (payerRounds) showToast(`${name} 님이 결제한 차수가 ${payerRounds}개 있습니다. 결제자를 다시 골라 주세요.`);
       state.sample = false;
-      if (tr && tr.isConnected) { tr.remove(); if (adjColOn() === wasOn) $("sheet").dataset.sig = sheetSig(); }
+      if (row && row.isConnected) { row.remove(); if (peopleShape() === shape) $("people").dataset.sig = peopleSig(); }
       renderMembers(); renderAdjustments(); renderAndSave();
     }
 
-    /* 이름 칸 하나를 반영한다. 새 줄 칸이면 더하고, 있던 줄이면 고치거나(그 이름을 가리키던 것도 따라 고친다) 비웠으면 뺀다.
+    /* 이름 칸 하나를 반영한다. 이름을 더하는 칸이면 더하고, 있던 줄이면 고치거나(그 이름을 가리키던 것도 따라 고친다) 비웠으면 뺀다.
        쉼표나 @ 로 여러 이름을 한꺼번에 적으면 줄마다 하나씩 나눠 넣는다 */
     function commitName(input) {
-      const tr = input && input.closest("tr");
-      if (!tr || !tr.isConnected) return;
-      const kind = tr.dataset.kind;
+      const row = rowOf(input);
+      if (!row || !row.isConnected) return;
+      const kind = row.dataset.kind;
       if (kind !== "new" && kind !== "member") return;
       const tokens = parseNames(input.value).map(cleanName).filter(Boolean);
       if (kind === "new") {
@@ -2204,8 +1963,8 @@ ${blank}
         if (tokens.length) addMembers(tokens);
         return;
       }
-      const old = tr.dataset.name || "", first = tokens[0] || "";
-      if (!first) { removeMember(old, tr); return; }
+      const old = row.dataset.name || "", first = tokens[0] || "";
+      if (!first) { removeMember(old, row); return; }
       if (!sameName(first, old)) {
         const host = cleanName(state.hostName), names = sheetNames();
         if (sameName(first, host) || names.some((n) => sameName(n, first))) {
@@ -2216,10 +1975,10 @@ ${blank}
         state.membersText = names.map((n) => (sameName(n, old) ? first : n)).join("\n");
         renameRefs(old, first);
         state.sample = false;
-        tr.dataset.name = first;
-        const x = tr.querySelector('[data-action="del-member"]');
+        row.dataset.name = first;
+        const x = row.querySelector('[data-action="del-member"]');
         if (x) x.setAttribute("aria-label", `${first} 빼기`);
-        $("sheet").dataset.sig = sheetSig();
+        $("people").dataset.sig = peopleSig();
       }
       input.value = first;
       if (tokens.length > 1) { addMembers(tokens.slice(1)); return; }
@@ -2235,10 +1994,10 @@ ${blank}
       state.hostName = clean;
       const names = sheetNames();
       if (clean && names.some((n) => sameName(n, clean))) {
-        const wasOn = adjColOn();
+        const shape = peopleShape();
         state.membersText = names.filter((n) => !sameName(n, clean)).join("\n");
-        const twin = [...$("sheet").tBodies[0].rows].find((r) => r.dataset.kind === "member" && sameName(r.dataset.name, clean));
-        if (twin) { twin.remove(); if (adjColOn() === wasOn) $("sheet").dataset.sig = sheetSig(); }
+        const twin = [...$("people").children].find((r) => r.dataset.kind === "member" && sameName(r.dataset.name, clean));
+        if (twin) { twin.remove(); if (peopleShape() === shape) $("people").dataset.sig = peopleSig(); }
         touched = true;
       } else if (was && clean && !sameName(was, clean)) {
         renameRefs(was, clean);
@@ -2252,25 +2011,37 @@ ${blank}
       if (f === "member-new" || f === "member-name") commitName(el);
       else if (f === "host") commitHost(el);
     }
-    /* Enter: 이름 칸에서는 반영하고 아래 줄로(맨 아래 줄에서는 그 칸에 남아 다음 이름을 받는다), 금액 칸에서는 다음 차수로 */
+    /* Enter.
+       이름 칸: 반영하고 아래 줄로(이름을 더하는 칸에서는 그 칸에 남아 다음 이름을 받는다).
+       금액과 차수 이름: 다음 차수의 금액으로. 마지막 차수면 이름을 아직 안 적었을 때 이름을 더하는 칸으로, 적었으면 칸을 떠난다.
+       추가와 차감: 아래 사람의 칸으로 */
     function cellEnter(t) {
       const f = t.dataset.field;
       if (f === "host" || f === "member-name" || f === "member-new") {
-        const tr = t.closest("tr"), kind = tr.dataset.kind;
-        let next = tr.nextElementSibling;
-        while (next && next.hidden) next = next.nextElementSibling;
-        const below = next ? next.querySelector(".sh-nm") : null;
+        const row = rowOf(t), kind = row.dataset.kind;
+        let next = row.nextElementSibling;
+        while (next && (next.hidden || !next.querySelector(".pr-in"))) next = next.nextElementSibling;
+        const below = next ? next.querySelector(".pr-in") : null;
         if (kind !== "host") commitName(t);
         const go = kind === "new" ? $("memberAdd") : (below && below.isConnected ? below : $("memberAdd"));
         if (go) {
           go.focus();
           if (go !== t && go.select) go.select();
-          go.scrollIntoView({ block: "nearest", inline: "nearest" });
+          go.scrollIntoView({ block: "nearest" });
         }
         return;
       }
-      if (f === "round-amount" || f === "round-name" || f === "sheet-adj") {
-        const all = [...$("sheet").querySelectorAll(`[data-field="${f}"]`)].filter((el) => el.checkVisibility()), i = all.indexOf(t);
+      const visible = (sel) => [...$("calcCard").querySelectorAll(sel)].filter(shown);
+      if (f === "round-amount" || f === "round-name") {
+        const i = state.rounds.findIndex((r) => r.id === t.dataset.roundId), next = state.rounds[i + 1];
+        const go = next ? visible(`[data-field="round-amount"]`).find((el) => el.dataset.roundId === next.id) : null;
+        if (go) { go.focus(); go.select(); return; }
+        if (!namesTyped() && $("memberAdd")) { $("memberAdd").focus(); return; }
+        t.blur();
+        return;
+      }
+      if (f === "sheet-adj") {
+        const all = visible(`[data-field="sheet-adj"]`), i = all.indexOf(t);
         if (all[i + 1]) { all[i + 1].focus(); all[i + 1].select(); } else t.blur();
         return;
       }
@@ -2378,7 +2149,11 @@ ${blank}
       $("optFoldNote").textContent = `${unit}${mode}, ${MSG_LABEL[state.msgStyle]}${on ? `, 안내 ${on}개` : ""}`;
 
       const adjCount = state.adjustments.filter((a) => a.name && a.amount).length;
-      $("adjFoldNote").textContent = adjCount ? `${adjCount}건 반영 중` : "개인별 금액 조정";
+      $("adjFoldNote").textContent = adjCount ? `${adjCount}건 반영 중` : "없음";
+      $("metaFoldNote").textContent = [state.eventTitle.trim(), shortDateKo(state.eventDate)].filter(Boolean).join(", ");
+      const meta = $("ccMeta"), title = state.eventTitle.trim();
+      meta.hidden = !title;
+      setCell(meta, title ? `<b>${escapeHTML(title)}</b>${state.eventDate ? `<span>${escapeHTML(shortDateKo(state.eventDate))}</span>` : ""}` : "");
 
       $("receiptFoldNote").textContent = receipts.length ? `사진 ${receipts.length}장` : "첨부 없음";
       $("historyFoldNote").textContent = historyList.length ? `${historyList.length}건 보관 중` : "기록 없음";
@@ -2388,7 +2163,7 @@ ${blank}
     /* 들어 있는 내용이 있으면 펼쳐 둔다. 다만 '그때 한 번'만 —
        매번 그리면서 열면, 사용자가 접어 둔 칸이 키 한 번 누를 때마다 다시 열린다. */
     function openFoldsWithContent() {
-      if (state.adjustments.some((a) => a.name && a.amount)) $("foldAdj").open = true;
+      if (state.adjustments.some((a) => a.name && a.amount && !adjOne(a.name))) $("foldAdj").open = true;
       if (receipts.length) $("foldReceipt").open = true;
     }
 
@@ -2401,22 +2176,14 @@ ${blank}
     }
 
     /* ============================================================
-       결과 렌더 (정산표의 값, 요약 타일, 폰의 보내기 바, 영수증)
+       결과 렌더 (금액과 사람 칸의 값, 숫자 요약과 안내, 폰의 보내기 바, 정산 안내 카드)
        ============================================================ */
     function renderResults() {
       const c = calc();
-      syncSheet(false, c);   // 표의 칸 값(참석, 인원, 1인, 보낼 금액)도 같은 계산으로 맞춘다
+      syncCalc(c);   // 금액과 사람 칸의 값(결제자, 참석, 보낼 금액, 인원)도 같은 계산으로 맞춘다
 
-      /* 실시간 입력 안내 — 잘못/부족한 입력은 바로, 준비되면 다음 행동을 안내.
-         같은 문장이면 다시 쓰지 않는다 — 라이브 영역이라 글자를 칠 때마다 읽히면 안 된다 */
-      const hintEl = $("calcHint");
-      const setHint = (el, cls, html) => {
-        el.hidden = false;
-        if (el.className !== cls) el.className = cls;
-        if (el.innerHTML !== html) el.innerHTML = html;
-      };
-      /* 이름 없이 인원만: 숫자 셋과 메시지 복사만 보인다(입금 명단이 없으니 링크와 영수증 꼴 카드는 없다).
-         갈림은 '참여 멤버 칸에 이름을 적었는가' 하나다. 모임장 칸은 보지 않는다:
+      /* 이름 없이 인원만: 1인 금액과 메시지 복사만 보인다(입금 명단이 없으니 링크와 이미지는 없다).
+         갈림은 '멤버 이름을 적었는가' 하나다. 모임장 칸은 보지 않는다:
          모임장 이름은 지난번 것이 미리 들어와 있기도 해서, 그것만으로 이름별 계산으로 넘어가면 인원 칸이 먹지 않는다 */
       const countMode = !namesTyped();
       const q = countMode ? quickCalc() : null;
@@ -2424,64 +2191,44 @@ ${blank}
       $("resultArea").classList.toggle("is-empty", blank);
       $("resultArea").classList.toggle("is-count", !!q);
       $("resetBtn").disabled = !(state.sample || hasRealInput());
-      if (hintEl) {
-        if (q) {
-          hintEl.hidden = true;
-        } else if (countMode && state.quick.count && !roundsTotal()) {
-          setHint(hintEl, "calc-hint is-info", "차수 금액을 입력해 주세요. 총 금액이 0원보다 커야 결과가 만들어집니다.");
-        } else if (countMode && c.members.length) {
-          setHint(hintEl, "calc-hint is-info", "모임장 외에 참여 멤버를 더 입력하면 금액을 나눠 계산합니다.");
-        } else if (!c.members.length) {
-          setHint(hintEl, "calc-hint is-info", "참여 멤버를 입력해 주세요. 모임장과 멤버 이름을 입력하면 계산을 시작합니다.");
-        } else if (!c.totalAmount) {
-          setHint(hintEl, "calc-hint is-info", "차수 금액을 입력해 주세요. 총 금액이 0원보다 커야 결과가 만들어집니다.");
-        } else if (c.rows.length && c.warnings.length) {
-          // 확인 필요 항목이 있으면 '준비되었습니다' 라고 하지 않는다(바로 아래에 항목이 보인다)
-          setHint(hintEl, "calc-hint is-info", `확인할 항목이 ${c.warnings.length}건 있습니다.`);
-        } else if (c.rows.length && !(state.pay.bank.trim() && accountDigits())) {
-          /* 계좌가 비면 복사 글에 입금계좌 줄이 통째로 빠지고 송금 버튼도 안 생긴다.
-             다 됐다고 알려 놓고 계좌 없는 메시지를 보내게 두면 안 된다. */
-          setHint(hintEl, "calc-hint is-done", "계산 결과가 준비되었습니다. 계좌를 넣으려면 입금 정보에 적어 주세요.");
-        } else if (c.rows.length) {
-          setHint(hintEl, "calc-hint is-done", "계산 결과가 준비되었습니다. 메시지를 복사하거나 입금 확인 링크를 만들어 공유해 주세요.");
-        } else {
-          setHint(hintEl, "calc-hint is-info", "모임장 외에 참여 멤버를 더 입력하면 금액을 나눠 계산합니다.");
-        }
-      }
+      /* 모자란 것이 있을 때만 한 줄 안내. 다 됐다는 안내는 두지 않는다(결과가 바로 보인다).
+         같은 문장이면 다시 쓰지 않는다: 라이브 영역이라 글자를 칠 때마다 읽히면 안 된다 */
+      let hint = "";
+      if (q) hint = "";
+      else if (countMode && state.quick.count && !roundsTotal()) hint = "금액을 입력해 주세요.";
+      else if (countMode && c.members.length) hint = "모임장 외에 참여 멤버를 더 입력하면 금액을 나눠 계산합니다.";
+      else if (!c.members.length) hint = "참여 멤버를 입력해 주세요.";
+      else if (!c.totalAmount) hint = "금액을 입력해 주세요.";
+      else if (!c.rows.length) hint = "모임장 외에 참여 멤버를 더 입력하면 금액을 나눠 계산합니다.";
+      const hintEl = $("calcHint");
+      hintEl.hidden = !hint;
+      if (hint && hintEl.textContent !== hint) hintEl.textContent = hint;
 
       /* 예시 데이터 표시 */
-      const sampleTag = $("sampleTag");
-      if (sampleTag) sampleTag.hidden = !state.sample;
       $("sampleTopTag").hidden = !state.sample;
-      /* 확인 필요 항목은 결과 맨 위에도 — 영수증 맨 아래에만 두면 스크롤 밖이라 못 본다 */
+      /* 확인 필요 항목은 보내기 카드 위쪽에 */
       const warnTop = $("warnTop");
-      if (warnTop) {
-        // 인원만 나눌 때는 띄우지 않는다: 이름이 없어 생기는 '참여 멤버가 없어 제외' 는 이 흐름에서는 틀린 말이다
-        warnTop.hidden = !c.warnings.length || countMode;
-        if (c.warnings.length) warnTop.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><div><b>확인 필요 ${c.warnings.length}건</b>${c.warnings.map((w) => `<p>${escapeHTML(w)}</p>`).join("")}</div>`;
-      }
+      // 인원만 나눌 때는 띄우지 않는다: 이름이 없어 생기는 '참여 멤버가 없어 제외' 는 이 흐름에서는 틀린 말이다
+      warnTop.hidden = !c.warnings.length || countMode;
+      if (c.warnings.length) warnTop.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><div><b>확인 필요 ${c.warnings.length}건</b>${c.warnings.map((w) => `<p>${escapeHTML(w)}</p>`).join("")}</div>`;
       const cs = $("copyShareLinkBtn");
       if (cs) cs.hidden = !state.shareId;
+      renderFoldNotes();
 
-      /* 요약 타일 */
-      // 한 사람이 다 냈으면 그 사람이 지는 돈은 '부담' 이 아니라 자기 몫이다. 타일은 받는 사람에게도 뜻이 있는 1인 금액으로
+      /* 숫자 요약: 1인 금액이 모두 같으면 1인을, 다르면 총 비용을 크게 */
+      // 한 사람이 다 냈으면 그 사람이 지는 돈은 '부담' 이 아니라 자기 몫이다(정산 안내 카드의 마지막 줄)
       const burdenLabel = c.payers.filter((p) => p.paidTotal > 0).length > 1 ? "결제자 부담" : "모임장 몫";
+      const sum = (k, v, sub) => `<div class="sum-main"><span class="sum-k">${k}</span><strong class="sum-v${v >= 10000000 ? " is-long" : ""}">${formatWon(v)}</strong></div><p class="sum-s">${sub}</p>`;
       if (q) {
-        $("summaryGrid").innerHTML = `
-          <div class="summary-card"><span>총 비용</span><strong>${formatWon(q.total)}</strong></div>
-          <div class="summary-card is-key"><span>1인</span><strong>${formatWon(q.per)}</strong></div>
-          <div class="summary-card"><span>인원</span><strong>${q.count}명</strong></div>`;
-        $("summaryGrid").classList.toggle("is-long", q.total >= 1000000);
+        setCell($("summaryGrid"), sum("1인", q.per, `총 비용 ${formatWon(q.total)}, ${q.count}명`));
         $("mobileBar").classList.add("is-count"); $("mbKakao").hidden = true;
         $("mobileBar").hidden = false;
         $("captureTarget").innerHTML = "";
         return;
       }
-      $("summaryGrid").innerHTML = `
-        <div class="summary-card"><span>총 비용</span><strong>${formatWon(c.totalAmount)}</strong></div>
-        <div class="summary-card is-key">${c.perPerson.uniform ? `<span>1인</span><strong>${formatWon(c.perPerson.value)}</strong>` : `<span>참여</span><strong>${c.perPerson.count}명</strong>`}</div>
-        <div class="summary-card"><span>입금 합계</span><strong>${formatWon(c.totalReceivable)}</strong></div>`;
-      $("summaryGrid").classList.toggle("is-long", c.totalAmount >= 1000000);
+      setCell($("summaryGrid"), blank ? "" : c.perPerson.uniform
+        ? sum("1인", c.perPerson.value, `총 비용 ${formatWon(c.totalAmount)}, 참여 ${c.perPerson.count}명`)
+        : sum("총 비용", c.totalAmount, `참여 ${c.perPerson.count}명, 입금 합계 ${formatWon(c.totalReceivable)}`));
 
       /* 폰의 보내기 바 */
       $("mobileBar").classList.remove("is-count"); $("mbKakao").hidden = false;
@@ -2510,22 +2257,16 @@ ${blank}
         : [];
       const pt = payText();
       const rowHTML = (row, payerName) => {
-        /* 계좌는 한 사람 것뿐이다. 다른 결제자에게 갈 줄에는 계좌를 붙이지 않는다. */
-        const withAccount = !!pt && canSend && (!multiPayer || sameName(payerName, accountOwner));
         const mine = c.adjustments.filter((a) => a.applied && a.name === row.name && sameName(payerName, targetOfAdj(a)));
         const netNote = row.net ? `<span class="adj-note">서로 보낼 ${formatNumber(row.net)}원 뺌</span>` : "";
         const adjNote = netNote + mine.map((adj) =>
           `<span class="adj-note">${adj.roundLabel ? escapeHTML(adj.roundLabel) + " " : ""}${adj.amount > 0 ? "+" : "−"}${formatNumber(Math.abs(adj.amount))}원${adj.reason ? ` ${escapeHTML(adj.reason)}` : ""} 반영</span>`
         ).join("");
-        // 한 사람에게 따로 알릴 때 붙여넣는 한 줄: "민지님 46,267원 · 입금계좌 카카오뱅크 …"
-        const line = `${row.name}님 ${formatWon(row.amount)}${withAccount ? `, 입금계좌 ${pt}` : ""}`;
         return `
           <div class="pay-row">
             <span><span class="pay-name">${state.atMark ? "@" : ""}${escapeHTML(row.name)}</span>${adjNote}</span>
             <div class="pay-right">
               <strong>${formatWon(row.amount)}</strong>
-              <button class="pay-copy no-capture" type="button" data-copy="${escapeHTML(line)}" data-name="${escapeHTML(row.name)}"
-                title="${withAccount ? "이름, 금액, 입금 계좌를 복사합니다" : "이름과 금액을 복사합니다"}" aria-label="${escapeHTML(row.name)} 님 안내 복사">복사</button>
             </div>
           </div>`;
       };
@@ -3311,7 +3052,7 @@ ${blank}
       $("bungPick").hidden = true; $("bungPickBtn").setAttribute("aria-expanded", "false");
       hydrateInputs(); renderAll(); openFoldsWithContent(); saveState();
       showToast(names === null ? "참석 명단을 불러오지 못해 모임명과 모임장만 넣었습니다." : `멤버 ${pool.length}명을 불러왔습니다. 차수 금액을 넣어 주세요.`);
-      const card = $("sheet").closest(".card");
+      const card = $("calcCard");
       if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 76) });
     }
     /* 끝난 모임만(시작 시각이 지난 것). 정산은 모임 뒤에 한다 */
@@ -3350,7 +3091,7 @@ ${blank}
     /* ============================================================
        상태 조작 · 이벤트
        ============================================================ */
-    function renderAll() { buildSheet(); renderMembers(); renderAdjustments(true); renderOptions(); renderNotices(); renderResults(); }
+    function renderAll() { renderRounds(); renderPeople(); renderMembers(); renderAdjustments(true); renderOptions(); renderNotices(); renderResults(); }
     function renderAndSave() { renderResults(); saveState(); }
 
     function loadSample() {
@@ -3370,8 +3111,7 @@ ${blank}
       state.sample = true;
       payOpen = false;
       hydrateInputs(); renderAll(); openFoldsWithContent(); saveState();
-      $("sheetWrap").scrollTop = 0; $("sheetWrap").scrollLeft = 0;
-      const card = $("sheet").closest(".card");
+      const card = $("calcCard");
       if (card && card.getBoundingClientRect().top < 0) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 76) });
       showToast("예시 데이터를 입력했습니다.");
     }
@@ -3393,7 +3133,6 @@ ${blank}
       renderReceiptThumbs();
       $("foldAdj").open = false; $("foldReceipt").open = false;
       hydrateInputs(); renderAll(); saveState();
-      $("sheetWrap").scrollTop = 0; $("sheetWrap").scrollLeft = 0;
       showToast(state.pay.bank.trim() || state.pay.account.trim() ? "모두 지웠습니다. 입금 정보는 남겨 두었습니다." : "모두 지웠습니다.");
     }
 
@@ -3408,7 +3147,7 @@ ${blank}
 
     function bindEvents() {
       /* 예시 데이터 표시는 사용자가 무엇이든 입력하는 순간 내린다 */
-      document.querySelector(".calc-inputs").addEventListener("input", () => { if (state.sample) { state.sample = false; renderAndSave(); } });
+      document.querySelector(".calc-grid").addEventListener("input", () => { if (state.sample) { state.sample = false; renderAndSave(); } });
       $("eventTitle").addEventListener("input", (e) => { state.eventTitle = e.target.value; renderAndSave(); });
       $("eventDate").addEventListener("input", (e) => { state.eventDate = e.target.value; renderAndSave(); });
 
@@ -3445,8 +3184,8 @@ ${blank}
         showToast(state.msgStyle === "detail" ? "상세형 메시지로 복사합니다." : "요약형 메시지로 복사합니다.");
       });
 
-      /* 정산표: 칸에 적기와 누르기. 칸은 data-field, 단추는 data-action 으로 가린다 */
-      const sheet = $("sheet");
+      /* 정산 카드: 칸에 적기와 누르기. 칸은 data-field, 단추는 data-action 으로 가린다 */
+      const sheet = $("calcCard");
       sheet.addEventListener("compositionstart", () => { sheetComposing = true; });
       sheet.addEventListener("compositionend", () => { sheetComposing = false; });
       sheet.addEventListener("focusin", (e) => { if (e.target.dataset.field === "host") hostAtFocus = cleanName(state.hostName); });
@@ -3462,7 +3201,7 @@ ${blank}
         if (f === "quick-count") { state.quick.count = Math.min(999, Math.floor(Number(String(t.value).replace(/[^\d.]/g, "")) || 0)); renderAndSave(); return; }
         if (f === "sheet-adj") {
           // 금액을 적으면 그 사람의 전체 차수 항목 하나를 만들거나 고친다. 앞에 빼기표를 치면 차감, 더하기표를 치면 추가
-          const name = rowName(t.closest("tr")), raw = t.value, amount = toAmount(raw);
+          const name = rowName(rowOf(t)), raw = t.value, amount = toAmount(raw);
           const neg = /^\s*[-−]/.test(raw), pos = /^\s*[+＋]/.test(raw);
           if (neg) adjSign[name] = -1; else if (pos) adjSign[name] = 1;
           let a = adjOne(name);
@@ -3474,7 +3213,7 @@ ${blank}
         }
         const round = findRound(t.dataset.roundId);
         if (!round) return;
-        if (f === "round-name") round.name = t.value;
+        if (f === "round-name") { round.name = t.value; fitRoundName(t); }
         if (f === "round-amount") {
           const counted = Number(round.amount) > 0;
           round.amount = toAmount(t.value);
@@ -3501,7 +3240,7 @@ ${blank}
         else if (f === "quick-count") t.value = state.quick.count ? String(state.quick.count) : "";
         else if (f === "sheet-adj") {
           // 칸을 떠날 때: 금액을 지운 항목은 없앤다(사유를 적어 둔 것은 남긴다)
-          const name = rowName(t.closest("tr")), a = adjOne(name);
+          const name = rowName(rowOf(t)), a = adjOne(name);
           if (a && !a.amount && !a.reason) { state.adjustments = state.adjustments.filter((x) => x !== a); renderAdjustments(true); renderAndSave(); }
           const cur = adjOne(name);
           t.value = cur && cur.amount ? formatNumber(cur.amount) : "";
@@ -3536,18 +3275,14 @@ ${blank}
           if (ex.has(name)) ex.delete(name); else ex.add(name);
           round.excluded = [...ex];
           renderAndSave();
-        } else if (act === "toggle-all" && round) {
-          const members = memberPool();
-          const allOn = members.length > 0 && members.every((n) => !round.excluded.includes(n));
-          round.excluded = allOn ? members.slice() : [];
-          renderAndSave();
         } else if (act === "adjcol-open" || act === "adjcol-close") {
           adjColOpen = act === "adjcol-open";
-          buildSheet();
-          const first = adjColOpen ? [...sheet.querySelectorAll('[data-field="sheet-adj"]')].find((el) => el.checkVisibility()) : null;
-          if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+          renderPeople(); renderResults();
+          // 펼치면 첫 칸으로, 접으면 펼치는 단추로 초점을 옮긴다(누른 단추가 사라져 초점을 잃지 않게)
+          const go = adjColOpen ? [...$("people").querySelectorAll('[data-field="sheet-adj"]')].find(shown) : sheet.querySelector('[data-action="adjcol-open"]');
+          if (go) { go.focus({ preventScroll: true }); go.scrollIntoView({ block: "nearest" }); }
         } else if (act === "adj-flip") {
-          const name = rowName(b.closest("tr")), a = adjOne(name);
+          const name = rowName(rowOf(b)), a = adjOne(name);
           const next = (a ? (a.sign === -1 ? -1 : 1) : (adjSign[name] === -1 ? -1 : 1)) === -1 ? 1 : -1;
           adjSign[name] = next;
           if (a) { a.sign = next; renderAdjustments(true); }
@@ -3556,15 +3291,15 @@ ${blank}
           $("foldAdj").open = true;
           $("foldAdj").scrollIntoView({ block: "nearest" });
         } else if (act === "del-member") {
-          const tr = b.closest("tr");
-          if (tr) removeMember(tr.dataset.name, tr);
+          const row = rowOf(b);
+          if (row) removeMember(row.dataset.name, row);
         } else if (act === "add-round") {
           const r = createRound();
           state.rounds.push(r);
-          buildSheet(); renderAdjustments(); renderAndSave();
+          renderRounds(); renderAdjustments(); renderAndSave();
           // 새 차수의 금액 칸으로 데려간다
-          const el = [...sheet.querySelectorAll('[data-field="round-amount"]')].find((x) => x.dataset.roundId === r.id);
-          if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+          const el = [...$("rounds").querySelectorAll('[data-field="round-amount"]')].find((x) => x.dataset.roundId === r.id);
+          if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest" }); }
         } else if (act === "del-round") {
           const goneId = b.dataset.roundId;
           state.rounds = state.rounds.filter((r) => r.id !== goneId);
@@ -3574,21 +3309,12 @@ ${blank}
           // 금액이 왜 달라졌는지 알 수 없다.
           let moved = 0;
           state.adjustments.forEach((a) => { if (a.round === goneId) { a.round = ""; moved++; } });
-          buildSheet(); renderAdjustments(); renderAndSave();
+          renderRounds(); renderAdjustments(); renderAndSave();
           if (moved) showToast(`삭제한 차수의 추가와 차감 항목 ${moved}건을 전체 차수로 옮겼습니다.`);
+          // 누른 단추가 사라졌다: 차수 추가 단추로 초점을 옮긴다
+          $("addRoundBtn").focus({ preventScroll: true });
         }
       });
-      // 화면 폭이나 글꼴이 바뀌면 머리 줄이 붙을 자리를, 표 위아래의 높이가 바뀌면 표의 높이를 다시 잰다
-      fitSheet();
-      window.addEventListener("resize", fitSheet);
-      if ("ResizeObserver" in window) {
-        const sized = new ResizeObserver(() => measureSheet());
-        sized.observe(sheet); sized.observe($("sheetWrap"));   // 표가 가장 좁은 폭에 걸려 있으면 화면 폭이 바뀌어도 표의 크기는 그대로다. 표를 싼 틀도 지켜본다
-        const around = new ResizeObserver(() => fitSheet());
-        [".cover", ".sheet-bar", "#bungPick", "#recentWrap", ".sheet-form"].forEach((q) => { const el = document.querySelector(q); if (el) around.observe(el); });
-      } else window.addEventListener("resize", measureSheet);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measureSheet(); fitSheet(); });
-      $("sheetWrap").addEventListener("scroll", syncEdges, { passive: true });
 
       /* 개인별 추가와 차감 */
       $("addAdjBtn").addEventListener("click", () => {
@@ -3648,14 +3374,6 @@ ${blank}
           state.adjustments = state.adjustments.filter((a) => a.id !== del.dataset.adjId);
           renderAdjustments(); renderAndSave();
         }
-      });
-
-      /* 결과 영역 */
-      $("captureTarget").addEventListener("click", async (e) => {
-        const button = e.target.closest(".pay-copy");
-        if (!button) return;
-        const ok = await copyToClipboard(button.dataset.copy);
-        showToast(ok ? `${button.dataset.name || ""} 님 안내를 복사했습니다. 개인 채팅에 붙여넣어 주세요.` : "복사에 실패했습니다. 다시 시도해 주세요.");
       });
 
       /* 즐겨찾기 그룹 */
@@ -3752,6 +3470,7 @@ ${blank}
 
       /* 입금 정보 바꾸기, 소식 모임 불러오기 */
       $("payEditBtn").addEventListener("click", () => { payOpen = true; syncPay(); $("payBank").focus(); });
+      $("ccMeta").addEventListener("click", () => { $("foldMeta").open = true; $("eventTitle").focus({ preventScroll: true }); $("foldMeta").scrollIntoView({ block: "center" }); });
       $("bungPickBtn").addEventListener("click", toggleBungPick);
       $("bungPick").addEventListener("click", (e) => { const b = e.target.closest("[data-bung]"); if (b) importBung(Number(b.dataset.bung)); });
 
@@ -3759,11 +3478,14 @@ ${blank}
       $("mbCopy").addEventListener("click", copyResultText);
       $("mbKakao").addEventListener("click", shareToKakao);
       if ("IntersectionObserver" in window) {
-        // 단추가 거의 다 보일 때만 숨긴다(끝이 탭바에 걸친 정도로는 숨기지 않는다)
-        const barIo = new IntersectionObserver((entries) => {
-          entries.forEach((en) => { $("mobileBar").classList.toggle("is-away", en.intersectionRatio >= 0.85); });
-        }, { threshold: [0, 0.85], rootMargin: "0px 0px -84px 0px" });
-        barIo.observe(document.querySelector("#resultArea .send-row"));
+        // 보내기 카드의 단추가 거의 다 보일 때(끝이 탭바에 걸친 정도로는 숨기지 않는다)와 푸터가 보일 때(푸터의 링크를 가리지 않게) 숨긴다
+        const away = { send: false, foot: false };
+        const syncBar = () => $("mobileBar").classList.toggle("is-away", away.send || away.foot);
+        new IntersectionObserver((entries) => {
+          entries.forEach((en) => { away.send = en.intersectionRatio >= 0.85; }); syncBar();
+        }, { threshold: [0, 0.85], rootMargin: "0px 0px -84px 0px" }).observe(document.querySelector("#resultArea .send-row"));
+        const foot = document.querySelector(".site-footer");
+        if (foot) new IntersectionObserver((entries) => { entries.forEach((en) => { away.foot = en.isIntersecting; }); syncBar(); }, { rootMargin: "0px 0px -84px 0px" }).observe(foot);
       }
     }
 
