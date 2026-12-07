@@ -42,6 +42,10 @@
        넓은 화면: 왼쪽에 정산 카드와 선택 항목, 오른쪽에 보내기 카드(내려도 따라온다).
        옆으로 미는 칸이나 화면 크기를 재서 맞추는 칸은 두지 않는다. 칸은 폭이 모자라면 줄을 바꿔 흐른다 */
     .calc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+    /* 눈이 편하게(157차): 색은 누르는 것(단추와 링크)에만 쓰고, 금액과 이름은 짙은 회색으로. 적는 칸은 테두리 대신 옅은 회색 바탕.
+       카드는 테두리 없이 아주 옅은 그림자만. 이 화면에서 쓰는 옅은 색 셋 */
+    .page-main { --c-fill: #F4F2F0; --c-line: #ECE8EB; --c-chip: #EEECEF; }
+    .cc, .send-card, .more { border-color: transparent; border-radius: 14px; box-shadow: 0 1px 3px rgba(36, 30, 44, 0.06); }
     .calc-main { display: grid; gap: 16px; min-width: 0; }
     .calc-results { position: sticky; top: calc(var(--nav-h) + 14px); display: grid; gap: 12px; min-width: 0; max-height: calc(100vh - var(--nav-h) - 28px); max-height: calc(100dvh - var(--nav-h) - 28px); overflow-y: auto; align-content: start; }
     #resultArea { scroll-margin-top: 4px; }
@@ -56,23 +60,23 @@
     .card-note { margin: 10px 0 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; font-weight: 500; }
     .card-head .card-note { flex: 1 1 220px; margin: 0; }
     .card-note b { color: var(--ink); }
-    .sample-tag { margin: 0; padding: 9px 16px; border-bottom: 1px solid var(--line); border-radius: var(--r-md) var(--r-md) 0 0; background: var(--gold-soft); color: var(--ink); font-size: var(--fs-caption); font-weight: 600; }
+    .sample-tag { margin: 0; padding: 10px 16px; border-radius: 14px 14px 0 0; background: var(--gold-soft); color: var(--ink); font-size: var(--fs-caption); font-weight: 500; }
     .sample-tag[hidden] { display: none; }
 
     /* ── 선택 항목: 한 장의 카드에 한 줄씩. 누르면 그 자리에서 펼쳐진다. 접힌 줄에는 들어 있는 것을 짧게 적는다 ── */
     .more { padding: 0; overflow: hidden; }
-    .more-item + .more-item { border-top: 1px solid var(--line); }
+    .more-item + .more-item { border-top: 1px solid var(--c-line); }
     .more-item[hidden] { display: none; }
     .more-head { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 16px; cursor: pointer; list-style: none; }
     .more-head::-webkit-details-marker { display: none; }
-    .more-head::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 3px 4px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform 0.18s var(--ease); }
+    .more-head::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px 4px; border-right: 1.5px solid #9A939E; border-bottom: 1.5px solid #9A939E; transform: rotate(45deg); transition: transform 0.18s var(--ease); }
     .more-item[open] > .more-head::after { margin-bottom: -4px; transform: rotate(-135deg); }
     @media (hover: hover) and (pointer: fine) { .more-head:hover { background: #FBFAF8; } }
-    .more-t { flex: none; color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
-    .more-n { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--ink-2); font-size: 14px; font-weight: 500; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+    .more-t { flex: none; color: var(--ink); font-size: 15px; font-weight: 500; letter-spacing: -0.02em; }
+    .more-n { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--ink-2); font-size: 14px; font-weight: 400; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
     .more-body { padding: 2px 16px 18px; }
     .meta-fields { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 10px; }
-    .meta-fields label { display: grid; gap: 6px; color: var(--ink-2); font-size: 14px; font-weight: 600; }
+    .meta-fields label { display: grid; gap: 6px; color: var(--ink-2); font-size: 14px; font-weight: 500; }
     @media (max-width: 480px) { .meta-fields { grid-template-columns: minmax(0, 1fr); } }
 
     /* ── 폼 ── */
@@ -111,12 +115,11 @@
     .group-del:hover { color: var(--danger); }
     .fav-empty { margin-top: 11px; color: var(--gray); font-size: 13px; font-weight: 600; line-height: 1.5; }
 
-    /* ── 정산 카드: 금액과 함께한 사람(156차) ──
-       글씨는 크게(이름 17px, 금액 17px, 적는 금액 26px), 칸 머리에 색을 칠하지 않는다. 돈은 보라(보낼 돈)와 갈색(받을 돈) 두 가지만.
-       사람 줄의 오른쪽이 그 사람이 보낼 금액이다(결과를 따로 한 번 더 보이지 않는다) */
+    /* ── 정산 카드: 금액과 함께한 사람(156차, 157차에 색을 덜었다) ──
+       사람 줄의 오른쪽이 그 사람이 보낼 금액이다(결과를 따로 한 번 더 보이지 않는다). 금액은 짙은 회색, 받을 돈은 앞에 '받을' 을 붙여 가른다 */
     .cc { padding: 0; }
-    .cc-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-    .cc-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border-radius: var(--r-btn); color: var(--brand); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .cc-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; padding: 6px 8px 0; }
+    .cc-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border-radius: var(--r-btn); color: var(--brand); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
     .cc-tool .ic { width: 17px; height: 17px; }
     .cc-tool.is-quiet { color: var(--ink-2); }
     .cc-tool:disabled { color: #A9A2AD; cursor: default; }
@@ -124,60 +127,64 @@
     .cc .bung-pick { margin: 10px 16px 0; }
     .cc-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; padding: 14px 16px 0; color: var(--ink); text-align: left; cursor: pointer; }
     .cc-meta[hidden] { display: none; }
-    .cc-meta b { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-    .cc-meta span { color: var(--ink-2); font-size: 14px; font-weight: 500; }
-    .cc-sec { padding: 14px 16px 16px; }
-    .cc-sec + .cc-sec { border-top: 1px solid var(--line); }
+    .cc-meta b { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+    .cc-meta span { color: var(--ink-2); font-size: 14px; font-weight: 400; }
+    .cc-sec { padding: 12px 16px 16px; }
+    .cc-sec + .cc-sec { border-top: 1px solid var(--c-line); }
     .cc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; margin-bottom: 8px; }
-    .cc-label { margin: 0; color: var(--ink); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
-    .cc-label b { margin-left: 8px; color: var(--brand); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .cc-label { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+    .cc-label b { margin-left: 8px; color: var(--ink-2); font-weight: 500; font-variant-numeric: tabular-nums; }
     .cc-label b:empty { display: none; }
-    .cc-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 8px; margin-right: -8px; border-radius: var(--r-btn); color: var(--brand); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .cc-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 8px; margin-right: -8px; border-radius: var(--r-btn); color: var(--brand); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
     .cc-link[hidden] { display: none; }
     @media (hover: hover) and (pointer: fine) { .cc-link:hover { background: var(--brand-soft); } }
 
-    /* 금액: 차수가 하나면 큰 칸 하나와 결제한 사람. 둘부터는 차수마다 번호, 이름, 금액, 결제한 사람, 지우기, 그 아래 참석한 사람(누르면 그 차수에서 빠진다).
+    /* 금액: 차수가 하나면 큰 칸 하나(결제한 사람은 모임장이 아닌 사람으로 정해 둔 것이 있을 때만). 둘부터는 차수마다 번호, 이름, 금액, 결제한 사람, 지우기, 그 아래 참석한 사람(누르면 그 차수에서 빠진다).
        자리는 칸의 폭으로 정한다(화면 폭이 아니라). 좁으면(기본) 번호와 금액이 첫 줄("1차 186,000원"), 이름과 결제한 사람이 둘째 줄(모자라면 줄을 바꾼다),
        600px 이상이면 번호, 이름, 금액, 결제한 사람, 지우기가 한 줄. 칸 폭 질의를 모르는 브라우저는 좁은 꼴로 보인다(그래도 다 보이고 다 눌린다) */
     .rds { display: grid; container-type: inline-size; }
     .rd { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "amt" "payer"; gap: 10px; align-items: center; }
+    .rd:not(.is-multi) { row-gap: 0; }   /* 결제한 사람 줄이 숨어도 빈 줄 간격이 남지 않게(보일 때는 그 줄의 위 여백으로 띄운다) */
+    .rd:not(.is-multi) > .rd-payer { margin-top: 8px; }
     .rd.is-named { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "name amt" "payer payer"; }
-    .rd.is-multi { grid-template-columns: 30px minmax(0, 1fr) 40px; grid-template-areas: "no amt del" ". line line" "who who who"; gap: 10px 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+    .rd.is-multi { grid-template-columns: 30px minmax(0, 1fr) 40px; grid-template-areas: "no amt del" ". line line" "who who who"; gap: 10px 8px; padding: 12px 0; border-top: 1px solid var(--c-line); }
     .rd-line { grid-area: line; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
     .rd-line > .rd-name { flex: 1 1 100px; width: auto; }
     .rd-line > .rd-payer { flex: none; margin-left: auto; }
     .rd.is-multi:first-child { padding-top: 2px; border-top: 0; }
     .rd.is-multi:last-child { padding-bottom: 0; }
     @container (min-width: 600px) {
-      .rd { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "amt payer"; }
+      .rd { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "amt payer"; column-gap: 10px; }
+      .rd:not(.is-multi) > .rd-payer { margin-top: 0; }
       .rd.is-named { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "name amt payer"; }
       .rd.is-multi { grid-template-columns: 30px minmax(0, 1fr) 138px auto 40px; grid-template-areas: "no name amt payer del" ". who who who who"; }
       .rd-line { display: contents; }
     }
-    .rd-no { grid-area: no; color: var(--brand); font-size: 15px; font-weight: 700; }
-    .rd-name { grid-area: name; width: 100%; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; outline: 0; }
-    .rd-name:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    .rd-no { grid-area: no; color: var(--ink-2); font-size: 15px; font-weight: 600; }
+    .rd-name { grid-area: name; width: 100%; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: var(--c-fill); color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; outline: 0; }
+    .rd-name:focus { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px var(--brand-soft); }
     .rd-name::placeholder { color: #A39BA7; font-weight: 500; }
-    .rd-amt { grid-area: amt; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 58px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; cursor: text; }
-    .rd-amt:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
-    .rd-amt input { flex: 1 1 auto; width: 0; min-width: 0; height: 56px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; text-align: right; font-variant-numeric: tabular-nums; }
-    .rd-amt input::placeholder { color: #B5AEB9; }
-    .rd-amt span { flex: none; color: var(--ink-2); font-size: 17px; font-weight: 600; }
+    .rd-amt { grid-area: amt; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 58px; padding: 0 16px; border: 1px solid transparent; border-radius: 12px; background: var(--c-fill); cursor: text; }
+    .rd-amt:focus-within { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px var(--brand-soft); }
+    .rd-amt input { flex: 1 1 auto; width: 0; min-width: 0; height: 56px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; text-align: right; font-variant-numeric: tabular-nums; }
+    .rd-amt input::placeholder { color: #B5AEB9; font-weight: 500; }
+    .rd-amt span { flex: none; color: var(--ink-2); font-size: 16px; font-weight: 500; }
     .rd.is-named .rd-amt, .rd.is-multi .rd-amt { min-height: 46px; padding: 0 10px; border-radius: 10px; }
     .rd.is-named .rd-amt input, .rd.is-multi .rd-amt input { height: 44px; font-size: 18px; }
     .rd.is-named .rd-amt span, .rd.is-multi .rd-amt span { font-size: 15px; }
-    .rd-del { grid-area: del; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #7E7684; font-size: 20px; line-height: 1; cursor: pointer; }
+    .rd-del { grid-area: del; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #9A939E; font-size: 20px; line-height: 1; cursor: pointer; }
     @media (hover: hover) and (pointer: fine) { .rd-del:hover { background: var(--danger-soft); color: var(--danger); } }
     /* 결제한 사람: 상자 없이 글자처럼(대개 모임장 그대로라 눈에 덜 띄게) */
-    .rd-payer { grid-area: payer; justify-self: end; display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: 14px; font-weight: 600; }
+    .rd-payer { grid-area: payer; justify-self: end; display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: 14px; font-weight: 500; }
     .rd-payer[hidden] { display: none; }
-    .rd-sel { max-width: 180px; height: 40px; padding: 0 26px 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23625A6C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center / 11px auto; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; text-overflow: ellipsis; cursor: pointer; appearance: none; -webkit-appearance: none; }
+    .rd-sel { max-width: 180px; height: 40px; padding: 0 26px 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23625A6C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center / 11px auto; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; text-overflow: ellipsis; cursor: pointer; appearance: none; -webkit-appearance: none; }
     @media (hover: hover) and (pointer: fine) { .rd-sel:hover { border-color: var(--line); } }
     .rd-sel:focus { border-color: var(--brand); outline: 0; }
     .rd-who { grid-area: who; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
     .rd-who:empty { display: none; }
-    .rd-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; border: 1px solid transparent; border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand); font-size: 15px; font-weight: 600; cursor: pointer; }
-    .rd-chip[aria-pressed="false"] { border-color: var(--line-strong); background: #fff; color: #7E7684; text-decoration: line-through; }
+    /* 참석한 사람: 옅은 회색 이름표. 빠진 사람은 점선 테두리에 이름에 줄 */
+    .rd-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; border: 1px solid transparent; border-radius: var(--r-pill); background: var(--c-chip); color: var(--ink); font-size: 15px; font-weight: 500; cursor: pointer; }
+    .rd-chip[aria-pressed="false"] { border: 1px dashed var(--line-strong); background: transparent; color: #8C8492; text-decoration: line-through; }
 
     /* 함께한 사람: 한 줄에 한 사람. 왼쪽이 이름(눌러서 고친다), 오른쪽이 보낼 금액. 맨 아래 칸에 이름을 적으면 줄이 는다 */
     /* 칸 폭은 목록 전체가 나눠 쓴다(subgrid): 모임장 줄의 '받을' 금액이 길어도 다른 줄과 칸이 어긋나지 않는다.
@@ -186,58 +193,59 @@
     .ppl.has-adj { grid-template-columns: minmax(0, 1fr) 128px auto 36px; }
     .pr, .pr-head { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto 36px; grid-template-columns: subgrid; align-items: center; column-gap: 10px; }
     .ppl.has-adj .pr, .ppl.has-adj .pr-head { grid-template-columns: minmax(0, 1fr) 128px minmax(132px, auto) 36px; grid-template-columns: subgrid; }
-    .pr { min-height: 54px; border-top: 1px solid var(--line); }
+    .pr { min-height: 54px; border-top: 1px solid var(--c-line); }
     .ppl > .pr:first-child, .pr-head + .pr { border-top: 0; }
     .pr.is-new > .pr-name { grid-column: 1 / -1; }
     .pr.is-count > .pr-lab { grid-column: 1; }
     .pr.is-count > .qc { grid-column: 2 / -1; justify-self: end; }
     .pr[hidden] { display: none; }
-    .pr-head { min-height: 28px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
+    .pr-head { min-height: 28px; color: var(--ink-2); font-size: 13px; font-weight: 500; }
     .pr-head > :last-child { text-align: right; }
     .pr-hadj { display: inline-flex; align-items: center; gap: 2px; }
     .pr-hx { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--ink-2); font-size: 16px; line-height: 1; cursor: pointer; }
     .pr-hx[hidden] { display: none; }
     .pr-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .pr-in { flex: 1 1 auto; width: 0; min-width: 0; height: 44px; margin-left: -8px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; text-overflow: ellipsis; outline: 0; }
+    .pr-in { flex: 1 1 auto; width: 0; min-width: 0; height: 44px; margin-left: -8px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-overflow: ellipsis; outline: 0; }
     @media (hover: hover) and (pointer: fine) { .pr-in:hover { border-color: var(--line); } }
     .pr-in:focus { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px var(--brand-soft); }
     .pr-in::placeholder { color: #A39BA7; font-weight: 500; }
-    .pr-tag { flex: none; padding: 3px 9px; border-radius: var(--r-pill); background: var(--apricot-soft); color: #7A4A32; font-size: 12px; font-weight: 700; }
+    .pr-tag { flex: none; padding: 3px 9px; border-radius: var(--r-pill); background: var(--c-chip); color: var(--ink-2); font-size: 12px; font-weight: 600; }
     .pr.is-host .pr-in { margin-left: 0; }
-    .pr-x { display: grid; place-items: center; width: 36px; height: 40px; margin-right: -6px; border-radius: 50%; color: #8C8492; font-size: 18px; line-height: 1; cursor: pointer; }
+    .pr-x { display: grid; place-items: center; width: 36px; height: 40px; margin-right: -6px; border-radius: 50%; color: #A39BA7; font-size: 18px; line-height: 1; cursor: pointer; }
     @media (hover: hover) and (pointer: fine) { .pr-x:hover { background: var(--danger-soft); color: var(--danger); } }
     .pr.is-new { border-top: 0; }
-    .pr.is-new .pr-in { margin: 4px 0; padding: 0 12px; border: 1px dashed var(--line-strong); background: #fff; font-weight: 500; }
-    .pr.is-new .pr-in::placeholder { color: var(--brand); font-weight: 600; }
-    .pr-lab { display: block; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }
+    .pr.is-new .pr-in { margin: 6px 0 2px; padding: 0 12px; border-color: transparent; background: var(--c-fill); }
+    .pr.is-new .pr-in:focus { border-color: var(--brand); background: #fff; }
+    .pr.is-new .pr-in::placeholder { color: #8C8492; }
+    .pr-lab { display: block; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.3; }
     .pr-lab small { display: block; color: var(--ink-2); font-size: 13px; font-weight: 500; }
-    .qc { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; cursor: text; }
-    .qc:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
-    .qc input { width: 56px; height: 44px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 20px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    .qc { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: var(--c-fill); cursor: text; }
+    .qc:focus-within { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px var(--brand-soft); }
+    .qc input { width: 56px; height: 44px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 20px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
     .qc input::placeholder { color: #A39BA7; font-size: 16px; font-weight: 500; }
     .qc i { color: var(--ink-2); font-size: 15px; font-style: normal; font-weight: 600; }
     /* 보낼 금액 칸: 보낼 돈(받는 사람이 여럿이면 사람별로 한 줄씩), 결제한 사람은 받을 돈 */
     .sh-due { min-width: 84px; padding: 6px 0; line-height: 1.3; text-align: right; font-variant-numeric: tabular-nums; }
-    .sh-due b { display: block; color: var(--brand); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
-    .sh-due small { display: block; color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
-    .sh-recv { display: block; color: #7A4A32; white-space: nowrap; }
-    .sh-recv i { margin-right: 4px; font-size: 13px; font-style: normal; font-weight: 600; }
-    .sh-recv b { display: inline; color: #7A4A32; }
+    .sh-due b { display: block; color: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+    .sh-due small { display: block; color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+    .sh-recv { display: block; color: var(--ink); white-space: nowrap; }
+    .sh-recv i { margin-right: 4px; color: var(--ink-2); font-size: 13px; font-style: normal; font-weight: 500; }
+    .sh-recv b { display: inline; color: var(--ink); }
     .sh-none { color: var(--ink-2); }
     /* 추가와 차감 칸(펼쳤거나 항목이 있을 때만): 부호 단추와 금액. 차수를 고른 것과 두 건 이상은 합과 건수만(누르면 아래 선택 항목이 열린다) */
-    .sh-adj { display: flex; align-items: center; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
-    .sh-adj:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
-    .sh-sg { flex: none; width: 30px; height: 100%; color: var(--brand); font-size: 17px; font-weight: 700; cursor: pointer; }
+    .sh-adj { display: flex; align-items: center; height: 42px; border: 1px solid transparent; border-radius: 10px; background: var(--c-fill); overflow: hidden; }
+    .sh-adj:focus-within { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px var(--brand-soft); }
+    .sh-sg { flex: none; width: 30px; height: 100%; color: var(--ink-2); font-size: 17px; font-weight: 600; cursor: pointer; }
     .sh-sg.is-minus { color: var(--danger); }
-    .sh-adj input { flex: 1 1 auto; width: 0; min-width: 0; height: 100%; padding: 0 10px 0 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: right; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-    .sh-adjm { display: grid; justify-items: end; align-content: center; width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 1.2; cursor: pointer; }
-    .sh-adjm b { font-size: 15px; font-weight: 700; }
-    .sh-adjm small { color: var(--ink-2); font-size: 12px; font-weight: 600; }
+    .sh-adj input { flex: 1 1 auto; width: 0; min-width: 0; height: 100%; padding: 0 10px 0 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; text-align: right; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .sh-adjm { display: grid; justify-items: end; align-content: center; width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: var(--c-fill); line-height: 1.2; cursor: pointer; }
+    .sh-adjm b { font-size: 15px; font-weight: 600; }
+    .sh-adjm small { color: var(--ink-2); font-size: 12px; font-weight: 500; }
     /* 최근 함께한 멤버(한 줄로, 옆으로 민다) */
     .recent-wrap { display: flex; align-items: center; gap: 8px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
     .recent-wrap[hidden] { display: none; }
     .recent-wrap::-webkit-scrollbar { display: none; }
-    .recent-label { flex: none; color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .recent-label { flex: none; color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
     .recent-chips { display: flex; flex: none; gap: 6px; }
     .recent-chip { min-height: 38px; padding: 0 13px; font-size: 14px; }
     /* 좁은 화면: 추가와 차감 칸을 펼치면 그 칸을 이름 아래 둘째 줄에 둔다(세 칸을 나란히 두면 이름이 보이지 않는다).
@@ -262,18 +270,16 @@
       .rd.is-multi { grid-template-columns: 26px minmax(0, 1fr) 36px; }
     }
 
-    /* 머리 띠는 낮게: 표와 결과가 첫 화면에 들어오게(다른 화면의 띠는 그대로) */
-    .cover.is-spot.is-slim .cover-inner { min-height: 0; padding-top: 10px; padding-bottom: 10px; column-gap: 20px; }
-    .cover.is-slim .cover-kicker { display: none; }
-    .cover.is-slim .cover-title { margin-top: 0; font-size: 28px; }
-    .cover.is-slim .cover-lead { margin-top: 2px; font-size: 14px; }
-    .cover.is-slim .cover-spot { width: 60px; height: 60px; border-radius: 17px; }
-    .cover.is-slim + .page-main { padding-top: 16px; }
+    /* 머리(157차): 밝은 바탕에 제목만. 계산하는 화면이라 짙은 띠와 그림을 두지 않는다(눈이 편하게. 다른 화면의 띠는 그대로) */
+    .cover.is-calm { background: none; color: var(--ink); }
+    .cover.is-calm::after { content: none; }
+    .cover.is-calm:not(.is-home):not(.is-spot) .cover-inner { min-height: 0; padding-top: 22px; padding-bottom: 2px; }   /* 공통 규칙(.cover:not(.is-home):not(.is-spot) .cover-inner, 넓은 화면에서 380px 이상)보다 앞서게 */
+    .cover.is-calm .cover-title { margin: 0; color: var(--ink); font-size: 26px; font-weight: 700; text-shadow: none; }
+    .cover.is-calm + .page-main { padding-top: 14px; }
     @media (max-width: 767px) {
-      .cover.is-spot.is-slim .cover-inner { padding-top: 8px; padding-bottom: 8px; }
-      .cover.is-slim .cover-title { font-size: 21px; }
-      .cover.is-slim .cover-lead { display: none; }
-      .cover.is-slim .cover-spot { width: 44px; height: 44px; border-radius: 13px; }
+      .cover.is-calm:not(.is-home):not(.is-spot) .cover-inner { padding-top: 16px; }
+      .cover.is-calm .cover-title { font-size: 22px; }
+      .cover.is-calm + .page-main { padding-top: 10px; }
     }
 
     /* ── 개인별 추가·차감 ── */
@@ -352,8 +358,6 @@
     /* 맨 아래: 예시 데이터 입력(가끔 쓰는 것이라 글자 단추로), 자동 저장 안내 */
     .helper-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 2px; padding: 0 2px; }
     .helper-row .text-btn { min-height: 40px; }
-    .save-status { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--gray); font-size: 12px; font-weight: 700; }
-    .save-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
 
     /* ── 이전 정산 (기록) ── */
     .history-list { display: grid; gap: 8px; }
@@ -375,29 +379,29 @@
     .send-card { display: grid; gap: 14px; padding: 18px; }
     .sum:empty { display: none; }
     .sum-main { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-    .sum-k { color: var(--ink-2); font-size: 15px; font-weight: 600; }
-    .sum-v { color: var(--brand); font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sum-k { color: var(--ink-2); font-size: 15px; font-weight: 500; }
+    .sum-v { color: var(--ink); font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .sum-v.is-long { font-size: 26px; }
-    .sum-s { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; font-weight: 500; text-align: right; }
-    .pay-box { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .sum-s { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; font-weight: 400; text-align: right; }
+    .pay-box { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--c-line); }
     .sum:empty ~ .pay-box { padding-top: 0; border-top: 0; }
-    .pay-k { color: var(--ink-2); font-size: 14px; font-weight: 600; }
-    .pay-sum { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.45; }
+    .pay-k { color: var(--ink-2); font-size: 14px; font-weight: 500; }
+    .pay-sum { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.45; }
     .pay-sum > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
     .pay-sum .text-btn { flex: none; }
     .pay-sum[hidden] { display: none; }
     .pay-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     .pay-fields[hidden] { display: none; }
-    .pf-in { min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; outline: 0; }
-    .pf-in:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    .pf-in { min-width: 0; height: 46px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: var(--c-fill); color: var(--ink); font: inherit; font-size: 16px; outline: 0; }
+    .pf-in:focus { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px var(--brand-soft); }
     .pf-in.is-wide, .pf-check { grid-column: 1 / -1; }
-    .pf-check { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--ink-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+    .pf-check { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--ink-2); font-size: 14px; font-weight: 500; cursor: pointer; }
     .pf-check input { width: 18px; height: 18px; accent-color: var(--primary); }
 
     /* ── 입금 현황 배지 카드 ── */
     .settle-status {
-      display: grid; gap: 10px; padding: 15px 16px; border-radius: var(--r-md);
-      border: 1px solid rgba(18, 147, 106, 0.22); background: var(--brand-soft);
+      display: grid; gap: 10px; padding: 15px 16px; border-radius: 12px;
+      border: 0; background: var(--c-fill);
     }
     .settle-status[hidden] { display: none; }
     .ss-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -518,8 +522,11 @@
     /* 보내기: 카카오톡(링크 카드)과 메시지 복사가 한 줄. 그 밖의 것(링크, 이미지, 영수증)은 그 아래 글자 단추 */
     .send-row { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 8px; }
     .send-row .btn { width: 100%; min-height: 52px; padding-inline: 10px; font-size: 15px; }
+    /* 단추는 납작하게(공통 단추의 결과 그림자, 짚으면 떠오르는 것을 이 화면에서는 뺀다) */
+    .send-row .btn, .send-row .btn:hover, .send-row .btn:active { box-shadow: none; transform: none; }
+    .send-row .btn-primary, .send-row .btn-primary:hover { background: var(--brand); }
     .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; margin-top: -6px; }
-    .result-actions .text-btn { min-height: 40px; color: var(--ink-2); }
+    .result-actions .text-btn { min-height: 40px; color: var(--ink-2); font-weight: 500; }
     .result-actions .text-btn[hidden] { display: none; }
     .act-hint { margin: 0; color: var(--ink-2); font-size: var(--fs-caption); line-height: 1.5; font-weight: 500; }
     .act-hint[hidden] { display: none; }
@@ -591,7 +598,6 @@
     }
     @media (max-width: 767px) {
       .send-card { padding: 16px; }
-      .save-status { width: 100%; margin-left: 0; justify-content: flex-start; }
     }
     @media (max-width: 420px) {
       .send-row { grid-template-columns: minmax(0, 1fr); }
@@ -604,7 +610,6 @@
   </style>
   <script src="assets/site-core.js?v=16"></script>
   <script src="assets/icons.js?v=3"></script>
-  <link rel="stylesheet" href="assets/winter26.css?v=3" />
 </head>
 
 <body>
@@ -629,16 +634,11 @@
     </div>
   </header>
 
-  <!-- 낮은 머리 띠(is-slim): 제목과 한 줄 소개, 오른쪽에 작은 계산기 그림. 표와 결과가 첫 화면에 들어오게 띠를 낮췄다(폰에서는 제목만).
+  <!-- 머리(157차): 밝은 바탕에 제목만(is-calm). 짙은 띠, 한 줄 소개, 계산기 그림은 두지 않는다.
        그림 규격: docs/IMAGE_SPEC.md 9절 -->
-  <section class="cover winter is-spot is-slim" aria-labelledby="pageTitle">
+  <section class="cover is-calm" aria-labelledby="pageTitle">
     <div class="container cover-inner">
-      <div>
-        <p class="cover-kicker"><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg>1/N 계산과 입금 확인 링크</p>
-        <h1 class="cover-title" id="pageTitle">모임 정산</h1>
-        <p class="cover-lead">총액과 인원만 넣어도 1인 금액이 나옵니다. 이름별, 차수별로도 나눌 수 있습니다.</p>
-      </div>
-      <img class="cover-spot" src="assets/img/winter26/settle-spot-240.webp?v=2" srcset="assets/img/winter26/settle-spot-240.webp?v=2 240w, assets/img/winter26/settle-spot-480.webp?v=2 480w" sizes="60px" width="480" height="480" alt="" decoding="async" onerror="this.closest('.cover').classList.add('no-image')" />
+      <h1 class="cover-title" id="pageTitle">모임 정산</h1>
     </div>
   </section>
 
@@ -786,8 +786,7 @@
             </section>
 
             <div class="helper-row">
-              <button id="loadSampleBtn" class="text-btn" type="button">예시 데이터 입력</button>
-              <span class="save-status"><i></i>입력 내용은 이 브라우저에 자동 저장됩니다.</span>
+              <button id="loadSampleBtn" class="text-btn is-quiet" type="button">예시 데이터 입력</button>
             </div>
           </div>
 
@@ -1863,7 +1862,11 @@
       // 금액: 차수가 둘 이상이면 머리에 합계, 차수마다 결제자 목록과 참석한 사람
       const total = named ? c.totalAmount : roundsTotal();
       setCell($("shTotal"), state.rounds.length > 1 && total ? formatWon(total) : "");
-      $("rounds").querySelectorAll(".rd-payer").forEach((el) => { el.hidden = !named; });   // 이름이 없으면 결제자와 참석한 사람을 고를 수 없다
+      // 이름이 없으면 결제자를 고를 수 없다. 차수가 하나면 모임장이 아닌 사람으로 정해 둔 것이 있을 때만 보인다(대개 모임장이 낸다. 다른 사람이 다 냈으면 그 사람을 모임장 칸에 적어도 같다)
+      $("rounds").querySelectorAll(".rd-payer").forEach((el) => {
+        const r = findRound(el.querySelector("select").dataset.roundId);
+        el.hidden = !named || (state.rounds.length < 2 && !(r && r.payer && !sameName(r.payer, host)));
+      });
       $("rounds").querySelectorAll('select[data-field="round-payer"]').forEach((sel) => {
         const r = findRound(sel.dataset.roundId);
         if (r && document.activeElement !== sel) setCell(sel, payerOptions(r.payer));
