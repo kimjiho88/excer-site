@@ -6,6 +6,7 @@
 --    운영진이 읽는다(admin_bot_status). 공개 키로 부르는 bot_control 에는 때만 나간다.
 -- 먼저 sql/backup.sql. SQL Editor 에 붙여넣고 Run. 다시 실행해도 안전하다. 글과 명단은 건드리지 않는다. 봇은 멈추지 않아도 된다.
 do $g$ begin
+  if to_regprocedure('public.bot_settle_tags(text)') is not null then raise exception '이 서버에는 더 새로운 판(2026-12-08-settle-tag.sql)이 적용되어 있습니다. 이 파일은 다시 돌리지 않습니다(돌리면 봇 조종 값이 옛 판으로 돌아갑니다)'; end if;
   if to_regprocedure('public.me_members_ask()') is null then raise exception '신입의 멤버 읽기 부탁(2026-10-31-member-ask.sql)을 먼저 실행하세요'; end if;
 end $g$;
 

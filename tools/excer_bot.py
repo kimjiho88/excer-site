@@ -191,7 +191,7 @@ import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "2026-12-05.1"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
+VERSION = "2026-12-08.1"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
 RAW_BASE = "https://raw.githubusercontent.com/kimjiho88/excer-site/main/"
 RAW_URL = RAW_BASE + "tools/excer_bot.py"
 KST = timezone(timedelta(hours=9))
@@ -265,6 +265,10 @@ DEFAULTS = {
     # 새 판 자동 받기(2026-10-31, 125차): every_min 분마다 저장소의 판을 보고 더 새로우면 받아 시험한 뒤 스스로 다시 켠다. 운영 화면에서 끄고 켠다
     "update": {"auto": True, "every_min": 60},
 }
+# 정산 태그(docs/BOT_AUTOMATION_PLAN.md 12절, 2026-12-08): 모임장이나 운영진이 부탁하면 정산표의 사람을 태그하고 이 글을 붙인다(운영자가 정함).
+# 곳은 부탁마다 서버가 정해 둔다(운영 화면의 단계): view 시험 방에 태그 없이, test 시험 방에 태그해서, room 알릴 방에 태그해서
+STAG_TEXT = "정산 확인 부탁드려요"
+STAG_WHERE = {"view": "시험 방 보기", "test": "시험 방 태그", "room": "알릴 방"}
 
 
 class KakaoError(Exception):
@@ -1750,6 +1754,7 @@ class Bot:
         self.why = ""                                   # 이 run 을 다시 켠 까닭(settings, update, restart, rollback, resume). 상태에 보인다
         self.started = time.time()                      # 이 run 을 켠 때(상태에 보인다)
         self.voice = None                               # 보이스룸 지키기(run 이 넣는다. 상태 줄에 쓴다)
+        self.stag_read = 0.0                            # 정산 태그 부탁을 마지막으로 읽은 때(켠 뒤 처음 한 번은 읽는다)
 
     def ts(self):
         """지금 시각(초). 한 차례가 1분 넘게 걸리기도 해서 다시 시도 시각은 끝난 때부터 잰다"""
@@ -1779,7 +1784,8 @@ class Bot:
                     "mask": float(d.get("members_ask_ts") or 0),     # 신입이 소식 화면에서 부탁한 때(2026-10-31-member-ask.sql)
                     "upd": float(d.get("update_req_ts") or 0), "rst": float(d.get("restart_req_ts") or 0),   # 새 판 받기, 다시 켜기,
                     "png": float(d.get("ping_req_ts") or 0), "set": float(d.get("set_ts") or 0),             # 시험 글 요청, 설정을 바꾼 때(2026-10-31-bot-remote.sql)
-                    "ereq": float(d.get("export_req_ts") or 0), "edone": float(d.get("export_done_ts") or 0)}   # 지금 내보내기 요청과 마친 때(2026-10-31 SQL)
+                    "ereq": float(d.get("export_req_ts") or 0), "edone": float(d.get("export_done_ts") or 0),   # 지금 내보내기 요청과 마친 때(2026-10-31 SQL)
+                    "stag": float(d.get("stag_req_ts") or 0), "stag_on": "stag_req_ts" in d}   # 정산 태그 부탁 때와 그 SQL 이 있는지(2026-12-08-settle-tag.sql)
         if plan and plan != self.st.get("members_plan"):
             self.st["members_plan"] = plan
             self.save()
@@ -2740,6 +2746,141 @@ class Bot:
         self.log("신입 %s %d명%s%s" % (kind, len(batch), "(시험 방, 태그 없이)" if g["on"] == "test" else ", 태그 %s" % ("%d명" % tagged if tagged >= 0 else "확인 못함"),
                                          ". 전송은 눌렀고 그 뒤 확인 실패(다시 보내지 않음): " + note if note else ""))
         return "greet"
+
+    # ── 정산 태그(2026-12-08, 161차, docs/BOT_AUTOMATION_PLAN.md 12절, sql/2026-12-08-settle-tag.sql) ──
+    def stag_tick(self):
+        """모임장(정산 화면)이나 운영진(운영 화면)이 부탁한 정산 태그를 보낸다. 곳은 부탁마다 서버가 정해 둔다(STAG_WHERE): view 시험 방에 태그 없이
+        (무엇을 보낼지 보기), test 시험 방에 태그해서, room 알릴 방에 태그해서. 태그 뒤 글은 STAG_TEXT, 한 메시지에 max_names 명(넘치면 1분 뒤 다음).
+        부탁은 1분마다 읽는 조종 값의 stag_req_ts 가 바뀌었을 때, 켠 뒤 처음 한 번, 하나를 끝내고 1분 뒤에 읽는다. 그 SQL 이 없는 서버면 읽지 않는다.
+        조용한 시간, 운영 화면의 전체 멈춤, 보내기나 읽기가 막 실패해 쉬는 중에는 하지 않는다(조용한 시간이 끝나면 보낸다. 서버는 하루 지난 부탁을 그만둔다).
+        전송을 누르기 바로 전에 보낸 것으로 적어 같은 메시지를 두 번 올리지 않는다. 결과는 서버에 적는다(못 적으면 5분 뒤 다시). 기록에는 이름을 적지 않는다"""
+        key = self.cfg.get("members_key") or ""
+        if not key or not greet_able(self) or not hasattr(self.site, "rpc"):
+            return ""
+        st, now = self.st, Now(self.clock())
+        if st.get("stag_report") and now.ts - float(st.get("stag_flush_at") or 0) >= 300:
+            self.stag_flush(key, now)
+        if in_quiet(now.hm, self.cfg.get("quiet")) or now.ts < self.hold_until or now.ts < float(st.get("stag_next") or 0):
+            return ""
+        ctl = self.control(now)
+        if not ctl.get("stag_on") or ctl["pause"] > now.ts:
+            return ""
+        if not st.get("stag_cur"):
+            req = float(ctl.get("stag") or 0)
+            if self.stag_read and req <= float(st.get("stag_seen") or 0) and not (st.get("stag_more") and now.ts - self.stag_read >= 60):
+                return ""
+            self.stag_read = now.ts
+            try:
+                r = self.site.rpc("bot_settle_tags", {"p_key": key})
+                if r is not None and not r.get("ok"):
+                    raise RuntimeError(r.get("error") or "까닭 모름")
+            except Exception as e:
+                k = int(st.get("stag_read_fail") or 0) + 1
+                st.update(stag_read_fail=k, stag_next=now.ts + min(3600, 300 * k))
+                self.save()
+                if k == 1 or k % 12 == 0:
+                    self.log("정산 태그 부탁을 읽지 못함(%d번째, %d분 뒤 다시): %s" % (k, min(60, 5 * k), e))
+                return "stag-fail"
+            items = stag_pick((r or {}).get("items"), set(st.get("stag_ids") or []))
+            st.update(stag_read_fail=0, stag_seen=req, stag_more=False)
+            if not items:
+                self.save()
+                return ""
+            st["stag_cur"] = dict(items[0], upto=0, tagged=0, fail=0)
+            self.save()
+        return self.stag_send(key)
+
+    def stag_send(self, key):
+        """지금 부탁(stag_cur)의 다음 max_names 명을 한 메시지로 보낸다. 다 보냈으면 서버에 보냄으로 적는다. 무엇을 했는지 한 낱말로"""
+        st = self.st
+        cur = dict(st.get("stag_cur") or {})
+        names, i = list(cur.get("names") or []), int(cur.get("upto") or 0)
+        batch, target, sent = names[i:i + max(1, int(greet_cfg(self.cfg).get("max_names") or 8))], cur.get("target"), []
+        if not batch or target not in STAG_WHERE:
+            st["stag_cur"] = None
+            self.stag_finish(key, cur.get("id"), "sent" if i else "skip", int(cur.get("tagged") or 0), cur.get("note") or "")
+            return ""
+
+        def commit():
+            cur["upto"] = i + len(batch)
+            st["stag_cur"] = dict(cur)
+            self.save()
+            sent.append(1)
+        note, tagged = "", 0
+        try:
+            room = self.room
+            if target != "room":
+                room = self.cfg.get("test_room") or ""
+                if not room or room == self.room:
+                    raise KakaoError("시험 방(test_room)이 없어 정산 태그 시험을 보낼 곳이 없음")
+            if target == "view":
+                self.sender.send(room, "[정산 태그 보기] %s %s" % (" ".join("@" + x for x in batch), STAG_TEXT), before_tap=commit, diag=False)
+            else:
+                tagged = self.sender.send_greet(room, batch, STAG_TEXT, commit)
+        except Exception as e:
+            if not sent:
+                return self.stag_failed(key, cur, e)
+            tagged, note = -1, clean(str(e), 60)            # 전송은 눌렀다: 다시 보내지 않는다
+        finally:
+            if hasattr(self.sender, "done"):
+                self.sender.done()
+        cur.update(tagged=int(cur.get("tagged") or 0) + max(0, int(tagged or 0)), fail=0)
+        if note:
+            cur["note"] = "전송은 눌렀고 그 뒤 확인 실패: " + note
+        left = len(names) - int(cur.get("upto") or 0)
+        self.log("정산 태그(%s) %d명%s%s%s" % (STAG_WHERE[target], len(batch), "" if target == "view" else ", 태그 %s" % ("%d명" % tagged if tagged >= 0 else "확인 못함"),
+                                          ". 남은 %d명은 1분 뒤" % left if left > 0 else "", ". " + cur["note"] if note else ""))
+        if left > 0:
+            st.update(stag_cur=cur, stag_next=self.ts() + 60)
+            self.save()
+            return "stag"
+        st["stag_cur"] = None
+        st["stag_next"] = self.ts() + 60                 # 다음 부탁은 1분 뒤(한꺼번에 몰아 올리지 않게)
+        self.stag_finish(key, cur.get("id"), "sent", int(cur.get("tagged") or 0), cur.get("note") or "")
+        return "stag"
+
+    def stag_failed(self, key, cur, e):
+        """정산 태그를 보내지 못함(전송 전): 5분, 10분 뒤 다시. 세 번째거나 입력 칸을 못 비웠으면 그만두고 서버에 적는다(앞 메시지를 보냈으면 보냄)"""
+        st, k = self.st, int(cur.get("fail") or 0) + 1
+        if k >= 3 or "입력 칸을 비우지 못함" in str(e):
+            st.update(stag_cur=None, stag_next=self.ts() + 600)
+            self.stag_finish(key, cur.get("id"), "sent" if int(cur.get("upto") or 0) else "fail", int(cur.get("tagged") or 0), clean(str(e), 60))
+            self.log("정산 태그를 보내지 못해 그만둠(%s): %s" % (STAG_WHERE.get(cur.get("target"), "?"), e))
+        else:
+            cur["fail"] = k
+            st.update(stag_cur=cur, stag_next=self.ts() + 300 * k)
+            self.save()
+            self.log("정산 태그 실패(%d번째, %d분 뒤 다시): %s" % (k, 5 * k, e))
+        return "stag-fail"
+
+    def stag_finish(self, key, sid, status, tagged, note):
+        """부탁 하나를 끝냄: 끝낸 번호를 적고(서버가 다시 주어도 보내지 않게, 100개까지) 결과를 서버에 적는다. 1분 뒤 남은 부탁을 다시 읽는다"""
+        st = self.st
+        try:
+            sid = int(sid)
+        except (TypeError, ValueError):
+            self.save()
+            return
+        st["stag_ids"] = [x for x in (st.get("stag_ids") or []) if x != sid][-99:] + [sid]
+        st["stag_report"] = [x for x in (st.get("stag_report") or []) if x.get("id") != sid][-49:] + [{"id": sid, "status": status, "tagged": int(tagged or 0), "note": note or ""}]
+        st["stag_more"] = True
+        self.save()
+        self.stag_flush(key, Now(self.clock()))
+
+    def stag_flush(self, key, now):
+        """서버에 아직 적지 못한 결과를 적는다(bot_settle_tag_done). 못 적은 것은 남겨 5분 뒤 다시"""
+        st, left = self.st, []
+        st["stag_flush_at"] = now.ts
+        for x in st.get("stag_report") or []:
+            try:
+                r = self.site.rpc("bot_settle_tag_done", {"p_key": key, "p_id": x["id"], "p_status": x["status"], "p_tagged": x.get("tagged"), "p_note": x.get("note") or ""})
+                if r is None or r.get("ok") or r.get("error") == "BAD_ARG":
+                    continue
+            except Exception:
+                pass
+            left.append(x)
+        st["stag_report"] = left
+        self.save()
 
     def net_up(self):
         """사이트 말고 다른 주소가 열리는가(망은 살아 있나). 못 보면 False"""
@@ -4342,6 +4483,24 @@ def greet_able(bot):
     """이 run 이 신입 인사를 하는가: tablet 방식, 알릴 방(시험 방 run 이 아님)"""
     cfg = getattr(bot, "cfg", None) or {}
     return isinstance(getattr(bot, "sender", None), AdbSender) and bool(cfg.get("room")) and getattr(bot, "room", "") == cfg.get("room")
+
+
+def stag_pick(items, done):
+    """서버가 준 정산 태그 부탁(bot_settle_tags 의 items)에서 보낼 것만 차례대로: 모양이 맞고(번호, 곳, 이름 목록) 이미 끝낸 번호(done)가 아닌 것.
+    이름은 빈 것을 빼고 40명까지"""
+    out = []
+    for x in items or []:
+        if not isinstance(x, dict) or x.get("target") not in STAG_WHERE or not isinstance(x.get("names"), list):
+            continue
+        try:
+            sid = int(x.get("id"))
+        except (TypeError, ValueError):
+            continue
+        names = [ws(n) for n in x["names"] if isinstance(n, str) and ws(n)][:40]
+        if sid in done or not names:
+            continue
+        out.append({"id": sid, "target": x["target"], "names": names})
+    return out
 
 
 def greet_alive(bot):
@@ -9637,6 +9796,8 @@ def run_loop(bot, log, voice=None, alive_path=None):
                 ran = True
             if hasattr(bot, "greet_tick") and bot.greet_tick():   # 신입 인사(greet 설정이 켜져 있을 때, 10분마다 방 머리 인원 수)
                 ran = True
+            if hasattr(bot, "stag_tick") and bot.stag_tick():     # 정산 태그(모임장이나 운영진이 부탁했을 때, 2026-12-08)
+                ran = True
             if hasattr(bot, "export_tick") and bot.export_tick():   # 대화 내보내기와 언어 점검(export 설정이 켜져 있을 때, 하루 한 번과 운영 화면의 지금 내보내기)
                 ran = True
             if hasattr(bot, "remote_tick") and bot.remote_tick():   # 운영 화면의 설정, 새 판 받기(자동 포함), 다시 켜기, 시험 글
@@ -10113,6 +10274,9 @@ def cmd_selftest(cfg_path):
     assert version_key(VERSION) and plan_times({"times": ["21:00", "10:00"]}) == ["10:00", "21:00"]
     assert mask_log_line("방 '가' 없음") == "방 '(가림)' 없음"
     assert export_cfg({"export": {"at": "7:30"}})["at"] == "07:30" and export_cfg({"export": {"at": "x"}})["at"] == DEFAULTS["export"]["at"]
+    picked = stag_pick([{"id": 3, "target": "room", "names": ["가 1", " ", 5]}, {"id": "x", "target": "room", "names": ["a"]},
+                        {"id": 4, "target": "nope", "names": ["b"]}, {"id": 5, "target": "view", "names": ["c"]}, {"id": 6, "target": "test", "names": []}], {5})
+    assert picked == [{"id": 3, "target": "room", "names": ["가 1"]}] and hasattr(Bot, "stag_tick") and STAG_TEXT
     print("selftest ok %s" % VERSION)
 
 

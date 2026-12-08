@@ -589,6 +589,10 @@
     .seg label:has(input:checked) { background: #fff; color: var(--brand); box-shadow: 0 1px 3px rgba(36, 30, 44, 0.14); }
     .seg label:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
     .seg label:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+    .stag-ask { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+    .stag-ask .input { flex: 1 1 auto; min-width: 0; }
+    .stag-ask .btn { flex: 0 0 auto; }
+    .stag-list { margin-top: 12px; }
     .sw { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
     .sw input { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 40px; height: 24px; margin: 0; border-radius: 999px; background: #D7D1DB; cursor: pointer; transition: background 0.15s; }
     .sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s; }
@@ -840,6 +844,13 @@
               <div class="chips"><button id="memReadNow" class="btn btn-primary is-sm" type="button" hidden>지금 멤버 읽기</button><button id="memBotNew" class="btn btn-secondary is-sm" type="button">봇 열쇠 만들기</button><button id="memBotOff" class="btn btn-secondary is-sm" type="button" hidden>자동 갱신 끄기</button></div>
               <div class="mem-bot-key" id="memBotKey" hidden></div>
             </div>
+          </div>
+          <div class="panel" id="botStagPanel" hidden>
+            <h2>정산 태그 <small id="stagInfo"></small></h2>
+            <p class="sub">모임장이 정산 화면의 '봇으로 태그하기'로, 운영진이 이 칸에서 부탁하면 봇이 정산표의 사람(모임장은 뺌)을 태그하고 '정산 확인 부탁드려요' 를 보냅니다. 알릴 방은 한 링크에 한 번입니다. 시험 단계에서는 운영진 부탁만 받고, 모임장 단추는 알릴 방 단계에서만 보입니다.</p>
+            <div class="seg" role="radiogroup" aria-label="정산 태그 단계"><label><input type="radio" name="stag_step" value="off" />끔</label><label><input type="radio" name="stag_step" value="view" />시험 방 보기</label><label><input type="radio" name="stag_step" value="test" />시험 방 태그</label><label><input type="radio" name="stag_step" value="on" />알릴 방</label></div>
+            <div class="stag-ask"><input class="input" id="stagLink" type="text" inputmode="url" autocomplete="off" placeholder="입금 확인 링크" aria-label="입금 확인 링크" /><button id="stagAsk" class="btn btn-primary is-sm" type="button">태그 부탁</button></div>
+            <ul class="ev stag-list" id="stagList" hidden></ul>
           </div>
           <div class="panel" id="botExpPanel" hidden>
             <h2>봇 대화 내보내기 <small id="botExpInfo"></small></h2>
@@ -3088,7 +3099,67 @@
       }
       if (botCtl && !botCtl.missing) botCtlShow(); else botStShow();   // 멈춤 칸의 마지막 확인도 새 상태로(botCtlShow 가 botStShow 를 부른다)
       botVerLoad();
+      if (tab === "bot" || !STG) stagLoad();
     }
+    /* ── 정산 태그(161차, sql/2026-12-08-settle-tag.sql, docs/BOT_AUTOMATION_PLAN.md 12절): 단계, 운영진 부탁, 최근 부탁 15건. 그 SQL 이 없으면 칸을 숨긴다 ── */
+    let STG = null, stagBusy = false;
+    const STAG_STEP = { off: "끔", view: "시험 방 보기", test: "시험 방 태그", on: "알릴 방" };
+    const STAG_TARGET = { view: "시험 방 보기", test: "시험 방 태그", room: "알릴 방" };
+    const STAG_STATUS = { wait: "기다림", sent: "보냄", fail: "못 보냄", skip: "그만" };
+    async function stagCall(what, arg) {
+      const r = await rpc("admin_settle_tag", { p_pass: PASS, p_what: what, p_arg: arg == null ? null : String(arg) });
+      if (!r || !r.ok) { const e = new Error((r && r.error) || "FAIL"); e.code = r && r.error; throw e; }
+      STG = r; stagShow();
+      return r;
+    }
+    async function stagLoad() {
+      if (localOnly || !PASS || stagBusy) return;
+      try { await stagCall("get"); }
+      catch (e) {
+        if (e.code === "BAD_PASS" || e.code === "LOCKED") { sessionLost(e.code); return; }
+        if (missingFn(e)) { STG = { missing: true }; stagShow(); }
+      }
+    }
+    function stagShow() {
+      const p = $("botStagPanel");
+      p.hidden = !STG || !!STG.missing;
+      if (p.hidden) return;
+      document.querySelectorAll('input[name="stag_step"]').forEach((x) => { x.checked = x.value === STG.step; x.disabled = stagBusy; });
+      $("stagInfo").textContent = STAG_STEP[STG.step] || "";
+      $("stagAsk").disabled = stagBusy || STG.step === "off";
+      const items = Array.isArray(STG.items) ? STG.items : [];
+      $("stagList").hidden = !items.length;
+      $("stagList").innerHTML = items.map((x) => `<li><time>${esc(memWhen(x.at))}</time><span>${x.who === "host" ? "모임장" : "운영진"}, ${esc(STAG_TARGET[x.target] || x.target)}, ${Number(x.n) || 0}명` +
+        `${x.miss ? ` (멤버 목록에 없는 이름 ${Number(x.miss)}명은 뺌)` : ""}: ${esc(STAG_STATUS[x.status] || x.status)}${x.status === "sent" && x.target !== "view" && x.tagged != null ? `, 태그 ${Number(x.tagged)}명` : ""}${x.note ? ` (${esc(x.note)})` : ""}</span></li>`).join("");
+    }
+    document.querySelectorAll('input[name="stag_step"]').forEach((x) => x.addEventListener("change", async () => {
+      if (!x.checked || stagBusy || !STG || x.value === STG.step) return;
+      if (x.value === "on" && !window.confirm("알릴 방 단계로 바꾸면 모임장에게 '봇으로 태그하기' 단추가 보이고, 부탁하면 봇이 알릴 방에서 태그합니다. 바꿀까요?")) { stagShow(); return; }
+      stagBusy = true; stagShow();
+      try { await stagCall("step", x.value); toast("정산 태그 단계를 바꿨습니다: " + STAG_STEP[x.value]); }
+      catch (e) {
+        if (e.code === "BAD_PASS" || e.code === "LOCKED") { sessionLost(e.code); return; }
+        toast("바꾸지 못했습니다. 연결을 확인해 주세요." + (e.code && e.code !== "FAIL" ? " (" + e.code + ")" : ""));
+      } finally { stagBusy = false; stagShow(); }
+    }));
+    $("stagAsk").addEventListener("click", async () => {
+      if (stagBusy || !STG || STG.step === "off") return;
+      const v = $("stagLink").value.trim(), m = /[?&]id=([a-z0-9]{8,32})(?:[&#]|$)/i.exec(v) || /^([a-z0-9]{8,32})$/i.exec(v);
+      if (!m) { toast("입금 확인 링크를 넣어 주세요."); $("stagLink").focus(); return; }
+      const ask = { on: "봇이 알릴 방에서 이 정산의 사람을 태그합니다. 한 링크에 한 번만 됩니다.", test: "봇이 시험 방에서 이 정산의 사람을 태그합니다.", view: "봇이 시험 방에 이 정산의 사람을 태그 없이 적어 보냅니다." }[STG.step];
+      if (!window.confirm(ask + " 부탁할까요?")) return;
+      stagBusy = true; stagShow();
+      try {
+        const p = (await stagCall("ask", m[1].toLowerCase())).put || {};
+        $("stagLink").value = "";
+        toast(`부탁했습니다(${Number(p.n) || 0}명${p.miss ? `, 멤버 목록에 없는 이름 ${Number(p.miss)}명은 뺌` : ""}). 봇이 곧 보냅니다.`);
+      } catch (e) {
+        if (e.code === "BAD_PASS" || e.code === "LOCKED") { sessionLost(e.code); return; }
+        toast(e.code === "ALREADY" ? "이 링크는 이미 알릴 방 태그를 부탁했습니다." : e.code === "NOT_FOUND" ? "그 링크의 정산을 찾지 못했습니다."
+          : e.code === "NO_NAMES" ? "멤버 목록에서 찾은 이름이 없습니다." : e.code === "CLOSED" ? "단계가 끔입니다."
+          : "부탁하지 못했습니다. 연결을 확인해 주세요." + (e.code && e.code !== "FAIL" ? " (" + e.code + ")" : ""));
+      } finally { stagBusy = false; stagShow(); }
+    });
     /* 저장소의 봇 판: 사이트에 같이 올라간 tools/excer_bot.py 의 VERSION 줄(앞 64KB 만). 봇이 한 시간마다 보는 판보다 빠르다. 10분에 한 번 */
     async function botVerLoad() {
       if (localOnly || (BV && Date.now() - BV.at < 10 * 60000)) return;
