@@ -136,7 +136,7 @@
        화면이 그보다 넓으면 남는 폭은 맨 끝의 이름 칸이 갖는다(사람 칸은 늘 같은 폭) */
     .xs-box { position: relative; margin-top: 8px; }
     .xs-scroll {
-      --xs-k: 124px; --xs-amt: 100px; --xs-cnt: 30px; --xs-p: 80px; --xs-new: 44px; --xs-h: 46px;
+      --xs-k: 148px; --xs-amt: 92px; --xs-cnt: 30px; --xs-p: 80px; --xs-new: 44px; --xs-h: 46px;
       overflow-x: auto; overscroll-behavior-x: contain;
       border-top: 1px solid var(--c-line);
     }
@@ -145,7 +145,7 @@
       .xs-scroll { scroll-snap-type: x mandatory; scroll-padding-left: var(--xs-k); }
     }
     @container (min-width: 600px) {
-      .xs-scroll { --xs-k: 168px; --xs-amt: 100px; --xs-cnt: 44px; --xs-p: 72px; --xs-new: 36px; --xs-h: 44px; }
+      .xs-scroll { --xs-k: 176px; --xs-amt: 100px; --xs-cnt: 40px; --xs-p: 72px; --xs-new: 30px; --xs-h: 44px; }
     }
     .xs { width: 100%; min-width: calc(var(--xs-k) + var(--xs-amt) + var(--xs-cnt) + var(--xs-np, 1) * var(--xs-p) + var(--xs-new)); table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
     .xc-k { width: var(--xs-k); }
@@ -182,6 +182,11 @@
     .xs-step { flex: none; width: 22px; padding: 0 1px 0 0; color: var(--ink-2); text-align: right; }
     .xs-step.is-same { color: #BDB6C0; }
     .xs-name { flex: 1 1 auto; width: 0; padding-left: 4px; font-weight: 500; }
+    /* 차수마다 모임 불러오기: 그 차수의 모임 글을 고르면 참석 명단이 그 줄의 사람이 된다 */
+    .xs-imp { flex: none; display: grid; place-items: center; width: 24px; height: calc(var(--xs-h) - 1px); color: #8E7BB5; cursor: pointer; }
+    .xs-imp .ic { width: 16px; height: 16px; }
+    @media (hover: hover) and (pointer: fine) { .xs-imp:hover { color: var(--brand); } }
+    .xs-imp:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--brand); }
     .xs td.xs-amt .xs-in { padding: 0 6px; text-align: right; font-weight: 500; }
     .xs td.xs-cnt { color: var(--ink-2); font-size: 14px; text-align: center; }
     .xs-c { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 100%; height: calc(var(--xs-h) - 1px); padding: 0 8px; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
@@ -192,11 +197,12 @@
     .xs-pay { position: absolute; top: 3px; left: 5px; color: var(--brand); font-size: 12px; font-style: normal; font-weight: 600; line-height: 1; }
     .xs .is-long { font-size: 13px; letter-spacing: -0.02em; }   /* 백만 원이 넘는 몫과 합계(칸 폭에 들어가게) */
     .xs td.xs-new { text-align: left; }
-    .xs-del { display: inline-grid; place-items: center; width: 36px; height: calc(var(--xs-h) - 1px); color: #A9A1AD; font-size: 17px; line-height: 1; cursor: pointer; }
+    .xs-del { display: inline-grid; place-items: center; width: 30px; height: calc(var(--xs-h) - 1px); color: #A9A1AD; font-size: 17px; line-height: 1; cursor: pointer; }
     @media (hover: hover) and (pointer: fine) { .xs-del:hover { color: var(--danger); } }
     .xs-del[hidden] { display: none; }
     .xs-row.is-ghost .xs-in::placeholder { color: #A39BA7; }
-    @media (forced-colors: active) { .xs-in:focus, .xs-c:focus-visible, .sh-adj:focus-within { outline: 2px solid CanvasText; outline-offset: -2px; } }
+    @media (forced-colors: active) { .xs-in:focus, .xs-c:focus-visible, .xs-imp:focus-visible, .sh-adj:focus-within { outline: 2px solid CanvasText; outline-offset: -2px; } }
+    .row-bung .bung-pick { margin-top: 2px; }
     /* 바닥 줄: 추가와 차감(펼쳤거나 항목이 있을 때), 합계(사람마다 쓴 돈), 보낼 금액(합계와 다를 때만), 입금(입금 확인 링크의 보냈어요) */
     .xs tfoot td { padding: 0 8px; }
     .xs td.xs-cnt, .xs th.xs-cnt { padding: 0; }
@@ -874,6 +880,17 @@
       <p class="field-hint" style="margin:0 0 8px">이 브라우저에서는 자동 복사가 막혀 있습니다. 아래 <span id="copyFallbackLabel">내용</span>을 길게 눌러 전체 선택한 뒤 복사해 주세요.</p>
       <label class="sr-only" for="copyFallbackText">복사할 내용</label>
       <textarea id="copyFallbackText" class="textarea" readonly style="min-height:220px"></textarea>
+    </div>
+  </div>
+
+  <!-- 차수마다 모임 불러오기: 그 차수의 모임 글을 고르면 그 모임의 모임장과 참석 명단이 그 줄의 사람이 된다(importBungRound) -->
+  <div id="rowBungBackdrop" class="modal-backdrop is-sheet row-bung" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rowBungTitle">
+      <div class="modal-head">
+        <h3 id="rowBungTitle">모임 불러오기</h3>
+        <button id="rowBungClose" class="modal-close" type="button" aria-label="닫기"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="rowBungList" class="bung-pick"></div>
     </div>
   </div>
 
@@ -1804,7 +1821,8 @@
       const name = `<input class="xs-in xs-name" ${TYPING} placeholder="매장" aria-label="${lab} 매장" data-field="round-name" data-round-id="${id}" value="${r ? escapeHTML(r.name) : ""}" />`;
       const amt = `<input class="xs-in" ${NUMERIC} placeholder="금액" aria-label="${lab} 금액(원)" data-field="round-amount" data-round-id="${id}" value="${r && r.amount ? formatNumber(r.amount) : ""}" />`;
       const del = r ? `<button class="xs-del" type="button" data-action="del-round" data-round-id="${id}" aria-label="${lab} 줄 지우기">×</button>` : "";
-      return `<tr class="xs-row${r ? "" : " is-ghost"}" data-round-id="${id}"><th class="xs-k" scope="row"><span class="xs-kc"><span class="xs-no">${step}<i aria-hidden="true">차</i></span>${name}</span></th><td class="xs-amt">${amt}</td><td class="xs-cnt"></td>${personCols().map((p) => bodyCell(r, p)).join("")}<td class="xs-new">${del}</td></tr>`;
+      const imp = `<button class="xs-imp" type="button" data-action="row-bung" data-round-id="${id}" aria-label="${r ? lab : no + "차"} 모임 불러오기"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>`;
+      return `<tr class="xs-row${r ? "" : " is-ghost"}" data-round-id="${id}"><th class="xs-k" scope="row"><span class="xs-kc"><span class="xs-no">${step}<i aria-hidden="true">차</i></span>${name}${imp}</span></th><td class="xs-amt">${amt}</td><td class="xs-cnt"></td>${personCols().map((p) => bodyCell(r, p)).join("")}<td class="xs-new">${del}</td></tr>`;
     }
     function footCell(kind, p) {
       if (kind === "adj") return `<td class="xs-p"${colAttr(p)}><span class="sh-adjc"></span></td>`;
@@ -1972,7 +1990,7 @@
       const ghostNo = nos.length ? nos[nos.length - 1] + 1 : 1;
       [...t.tBodies[0].rows].forEach((tr) => {
         const id = tr.dataset.roundId;
-        if (!id) { const st = tr.querySelector('[data-field="round-step"]'); if (st && st !== act) st.placeholder = String(ghostNo); return; }
+        if (!id) { const st = tr.querySelector('[data-field="round-step"]'); if (st && st !== act) st.placeholder = String(ghostNo); setAttr(tr.querySelector('[data-action="row-bung"]'), "aria-label", `${ghostNo}차 모임 불러오기`); return; }
         const i = state.rounds.findIndex((r) => r.id === id);
         if (i < 0) return;
         const r = state.rounds[i], cr = byId[id], no = nos[i], lab = `${no}차`;
@@ -1985,14 +2003,17 @@
         setVal(am, r.amount ? formatNumber(r.amount) : ""); setAttr(am, "aria-label", `${lab} 금액(원)`);
         const del = tr.querySelector('[data-action="del-round"]');
         setAttr(del, "aria-label", `${roundLabelAt(i, nos)} 줄 지우기`);
+        setAttr(tr.querySelector('[data-action="row-bung"]'), "aria-label", `${lab} 모임 불러오기`);
         if (del) del.hidden = state.rounds.length < 2;   // 차수가 하나뿐이면 지울 것이 없다(빈 줄이 될 뿐)
         const cnt = named ? (cr ? cr.count : pool.filter((n) => !r.excluded.includes(n)).length) : (state.quick.count || 0);
         setCell(tr.querySelector(".xs-cnt"), cnt ? String(cnt) : "");
+        // 결제 표시: 계산에 든 차수는 계산의 결제자, 금액을 아직 적지 않은 차수는 정해 둔 결제자(모임 불러오기로 정해진 것)
+        const payName = cr ? cr.payer : (r.payer && pool.includes(cleanName(r.payer)) ? cleanName(r.payer) : "");
         tr.querySelectorAll(".xs-c").forEach((b) => {
           if (b.dataset.host === "1") { if (b.dataset.name !== host) b.dataset.name = host; b.hidden = !host; }
           const name = b.dataset.name, on = !r.excluded.includes(name);
           const share = cr && on && cr.shares ? cr.shares[name] : undefined;
-          const payer = !!(cr && cr.payer === name && !sameName(name, host));
+          const payer = !!(payName && payName === name && !sameName(name, host));
           setAttr(b, "aria-pressed", String(on));
           b.classList.toggle("is-long", share >= 1000000);
           setCell(b, `${payer ? '<i class="xs-pay">결제</i>' : ""}${on ? (share != null ? formatNumber(share) : "") : "-"}`);
@@ -3250,6 +3271,81 @@
       const sub = [shortDateKo(m.date) + (m.time ? " " + m.time : ""), p.author ? "모임장 " + p.author : "", p.attend_count != null ? "참석 " + p.attend_count + "명" : ""].filter(Boolean).join(", ");
       return `<button type="button" class="bp-item" data-bung="${Number(p.id)}">${escapeHTML(p.title || "모임")}<small>${escapeHTML(sub)}</small></button>`;
     }
+    /* ── 차수마다 모임 불러오기 ──
+       차수 줄의 달력 단추를 누르면 최근 끝난 모임 글 목록(소식 모임에서 불러오기와 같은 목록)이 뜨고, 고르면 importBungRound */
+    let rowBungTarget = "", rowBungOpener = null;
+    async function openRowBung(rid, opener) {
+      flushSheet();
+      rowBungTarget = rid || ""; rowBungOpener = opener || null;
+      const nos = stepNos(), i = state.rounds.findIndex((r) => r.id === rowBungTarget);
+      $("rowBungTitle").textContent = `${i >= 0 ? nos[i] : (nos.length ? nos[nos.length - 1] + 1 : 1)}차 모임 불러오기`;
+      const box = $("rowBungList");
+      box.innerHTML = `<p class="bp-empty">불러오는 중입니다.</p>`;
+      $("rowBungBackdrop").hidden = false;
+      setTimeout(() => { if (!$("rowBungBackdrop").hidden) $("rowBungClose").focus({ preventScroll: true }); }, 30);
+      try {
+        const rows = await endedBungs();
+        if ($("rowBungBackdrop").hidden) return;
+        box.innerHTML = rows && rows.length ? rows.map(bungItemHTML).join("") : `<p class="bp-empty">최근 2주 안의 모임 글이 없습니다.</p>`;
+      } catch (e) { box.innerHTML = `<p class="bp-empty">모임 글을 불러오지 못했습니다.</p>`; }
+    }
+    function closeRowBung(focusId) {
+      $("rowBungBackdrop").hidden = true;
+      const to = focusId ? [...$("sheet").querySelectorAll('[data-action="row-bung"]')].find((x) => x.dataset.roundId === focusId) : null;
+      const back = to || (rowBungOpener && document.contains(rowBungOpener) ? rowBungOpener : null);
+      if (back) back.focus({ preventScroll: true });
+      rowBungOpener = null;
+    }
+    /* 차수 하나에 모임 글 불러오기. 그 모임의 모임장과 참석 명단이 그 차수의 사람이 된다(나머지는 그 차수에서 빠진다).
+       명단에 없던 사람은 멤버로 더하고, 내용이 있는 다른 차수에서는 빼 둔다(그 모임에만 온 사람으로 본다. 다른 차수에도 왔으면 그 차수의 모임을 불러오거나 칸을 누른다).
+       매장 칸이 비어 있으면 모임 글의 장소(없으면 제목). 아직 적은 것이 없는 정산이면 모임명, 날짜, 모임장도 이 모임 글에서.
+       정산의 모임장이 이 모임에 없었으면 이 차수는 그 모임의 모임장이 낸 것으로 둔다(선택 항목의 결제한 사람에서 고칠 수 있다).
+       돌려주는 값: 불러온 차수의 id(못 불러왔으면 빈 값) */
+    async function importBungRound(id, rid) {
+      let post = null, names = null;
+      try { const rows = await supaFetch(`/rest/v1/site_posts_v?id=eq.${Number(id)}&select=id,title,author,meta`); post = rows && rows[0]; }
+      catch (e) { showToast("모임 글을 불러오지 못했습니다."); return ""; }
+      if (!post) { showToast("모임 글을 찾을 수 없습니다."); return ""; }
+      try {
+        const rows = await supaFetch(`/rest/v1/site_bung_attend_v?post_id=eq.${Number(id)}&select=nick,created_at&order=created_at.asc`);
+        names = (rows || []).map((r) => cleanName(r.nick)).filter(Boolean);
+      } catch (e) { names = null; }
+      if (names === null) { showToast("참석 명단을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요."); return ""; }
+      const m = metaOf(post), author = cleanName(post.author), title = String(post.title || "").trim();
+      const who = [...new Set([author].concat(names).filter(Boolean))];
+      if (state.sample) {   // 예시 위에는 섞지 않는다: 빈 정산에서 시작한다
+        state = emptyState({ atMark: state.atMark === true, pay: loadPay(), rounding: state.rounding, msgStyle: state.msgStyle });
+        receipts = []; renderReceiptThumbs(); fallbackShareUrl = null; hideSettleStatus();
+        rid = state.rounds[0].id;
+      }
+      if (!hasDetailInput()) {   // 아직 적은 것이 없는 정산: 이 모임 글로 시작한다
+        state.hostName = author; state.hostAuto = false;
+        state.eventTitle = title;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(m.date || "")) state.eventDate = m.date;
+        hydrateInputs();
+      } else if (!cleanName(state.hostName)) { state.hostName = author; state.hostAuto = false; }
+      const host = cleanName(state.hostName);
+      const had = memberPool();
+      const fresh = who.filter((n) => !had.includes(n) && !sameName(n, host));
+      if (fresh.length) state.membersText = sheetNames().concat(fresh).join("\n");
+      let r = rid ? findRound(rid) : null;
+      if (!r) { r = createRound(); state.rounds.push(r); }
+      if (!String(r.name || "").trim()) r.name = String(m.place || title || "").trim().slice(0, 40);
+      r.excluded = memberPool().filter((n) => !who.includes(n));
+      if (r.payer && !who.includes(cleanName(r.payer))) r.payer = "";
+      if (host && !who.includes(host) && author && !sameName(author, host)) r.payer = author;
+      let moved = 0;
+      if (fresh.length) state.rounds.forEach((x) => {
+        if (x === r || !(String(x.name || "").trim() || Number(x.amount) > 0)) return;
+        moved++;
+        x.excluded = [...new Set(x.excluded.concat(fresh))];
+      });
+      state.sample = false;
+      renderMembers(); renderAdjustments(); renderAndSave();
+      const label = `${stepNos()[state.rounds.indexOf(r)]}차`;
+      showToast(`${label}에 "${title || "모임"}" 참석 ${who.length}명을 넣었습니다.` + (moved ? ` 새로 더한 ${fresh.length}명은 다른 차수에서 뺐습니다.` : ""));
+      return r.id;
+    }
     async function toggleBungPick() {
       const box = $("bungPick"), btn = $("bungPickBtn");
       if (!box.hidden) { box.hidden = true; btn.setAttribute("aria-expanded", "false"); return; }
@@ -3484,6 +3580,8 @@
           adjSign[name] = next;
           if (a) { a.sign = next; renderAdjustments(true); }
           renderAndSave();
+        } else if (act === "row-bung") {
+          openRowBung(b.dataset.roundId || "", b);
         } else if (act === "adj-more") {
           $("foldAdj").open = true;
           $("foldAdj").scrollIntoView({ block: "nearest" });
@@ -3644,7 +3742,21 @@
       $("recentMembers").addEventListener("click", (e) => { const b = e.target.closest("[data-add-member]"); if (b) addMemberName(b.dataset.addMember); });
       $("copyFallbackClose").addEventListener("click", hideCopyFallback);
       $("copyFallbackBackdrop").addEventListener("click", (e) => { if (e.target === e.currentTarget) hideCopyFallback(); });
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("copyFallbackBackdrop").hidden) hideCopyFallback(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!$("copyFallbackBackdrop").hidden) hideCopyFallback();
+        else if (!$("rowBungBackdrop").hidden) closeRowBung();
+      });
+      /* 차수마다 모임 불러오기 창 */
+      $("rowBungClose").addEventListener("click", () => closeRowBung());
+      $("rowBungBackdrop").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeRowBung(); });
+      $("rowBungList").addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-bung]");
+        if (!b || b.disabled) return;
+        b.disabled = true;
+        const rid = await importBungRound(Number(b.dataset.bung), rowBungTarget);
+        if (rid) closeRowBung(rid); else b.disabled = false;
+      });
       $("ssRefresh").addEventListener("click", async () => {
         const r = await refreshSettleStatus();
         showToast(r === "ok" ? "입금 현황을 다시 확인했습니다."
