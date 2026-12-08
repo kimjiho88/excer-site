@@ -12,6 +12,7 @@
 -- 2026-10-25: 카카오 묶기 표 셋(site_kakao_links, site_kakao_link_log, site_settings)도 담는다. 카카오 회원번호가 들어 있으니 받은 파일은 운영진만 본다.
 -- 2026-10-31: 멤버 목록 변화 기록(site_member_changes)도 담는다.
 -- 2026-11-01: 구글 시트 연동을 걷어냄. 시트에서 옮긴 부록(경고, 특이사항)은 ops_store 에 담긴다.
+-- 2026-12-08: 정산 태그 부탁(site_settle_tags)도 담는다. 태그할 닉네임이 들어 있으니 받은 파일은 운영진만 본다.
 -- ============================================================
 create or replace function pg_temp.dump(t text) returns text language plpgsql as $$
 declare r text;
@@ -31,7 +32,8 @@ with want (ord, t) as (values
   (1, 'site_posts'), (2, 'site_comments'), (3, 'site_bung_attend'), (4, 'site_post_reactions'),
   (5, 'site_places'), (6, 'site_place_notes'), (7, 'site_settlements'), (8, 'site_reports'),
   (9, 'site_visit_counts'), (10, 'ops_store'), (11, 'site_members'), (12, 'site_bung_log'),
-  (13, 'site_kakao_links'), (14, 'site_kakao_link_log'), (15, 'site_settings'), (16, 'site_visit_hours'), (17, 'site_member_changes')
+  (13, 'site_kakao_links'), (14, 'site_kakao_link_log'), (15, 'site_settings'), (16, 'site_visit_hours'), (17, 'site_member_changes'),
+  (18, 'site_settle_tags')
 )
 select t as "표", pg_temp.cnt(t) as "줄 수", coalesce(pg_temp.dump(t), '표가 없어요') as "내용(JSON)"
   from want
