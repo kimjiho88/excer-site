@@ -95,7 +95,7 @@ tablet 준비(태블릿 하나로)
     와이파이를 껐다 켠다(15분에 한 번). 사이트가 응답 코드를 주는 장애(서버 쪽)에는 와이파이를 건드리지 않는다.
   - 봇 계정을 방의 부방장으로 둔다(공지는 방장과 부방장만 건다).
   - 재부팅이나 Termux 종료 뒤에는 봇이 저절로 다시 켜지지 않는다. Termux 를 열고 python excer_bot.py status 로 멈춘 것을 확인한 뒤
-    (무선 디버깅을 켜고 connect 를 한 번) python excer_bot.py run. 하루 한 번 status 를 치는 습관이 가장 싼 감시다.
+    무선 디버깅을 켜고 python excer_bot.py run(스스로 찾아 붙는다. 먼저 run 을 치고 나중에 켜도 1분쯤 뒤 붙는다). 하루 한 번 status 를 치는 습관이 가장 싼 감시다.
     Termux 의 상단 알림을 지우거나 최근 앱 목록에서 밀어내면 봇이 꺼진다. 카카오톡 자동 업데이트를 꺼 두면 화면 글자가
     갑자기 바뀌어 올리기와 공지가 실패하는 일을 줄인다(Play 스토어 > 카카오톡 > 자동 업데이트 사용 끄기).
 
@@ -191,7 +191,7 @@ import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "2026-12-27.1"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
+VERSION = "2026-12-27.2"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
 RAW_BASE = "https://raw.githubusercontent.com/kimjiho88/excer-site/main/"
 RAW_URL = RAW_BASE + "tools/excer_bot.py"
 KST = timezone(timedelta(hours=9))
@@ -270,8 +270,8 @@ DEFAULTS = {
 STAG_TEXT = "정산 확인 부탁드려요"
 STAG_WHERE = {"view": "시험 방 보기", "test": "시험 방 태그", "room": "알릴 방"}
 # 무선 디버깅 포트는 찾았는데 붙지 않을 때의 안내(connect, run)
-ATTACH_HELP = ("1. 태블릿의 무선 디버깅을 껐다 켠 뒤 다시 python excer_bot.py connect\n"
-               "2. 그래도 같으면 짝을 다시 맺습니다. 무선 디버깅 화면의 '페어링 코드로 기기 페어링' 을 누르고, 그 창을 띄운 채(화면을 반으로 나눠) "
+ATTACH_HELP = ("1. 태블릿의 무선 디버깅을 껐다 켠 뒤 다시 python excer_bot.py connect(숫자는 필요 없습니다)\n"
+               "2. 여러 번 해도 같으면 짝이 풀린 것일 수 있습니다. 무선 디버깅 화면의 '페어링 코드로 기기 페어링' 을 누르고, 그 창을 띄운 채(화면을 반으로 나눠) "
                "여기서 adb pair 127.0.0.1:포트 를 치고(포트는 그 창에 보이는 숫자) 그 창의 여섯 자리 코드를 넣은 뒤 python excer_bot.py connect")
 
 
@@ -4643,7 +4643,7 @@ class AdbSender:
                         return fixed
                 except KakaoError:
                     pass
-            raise KakaoError("adb 에 '%s' 기기가 없음. 무선 디버깅이 꺼졌거나 재부팅했으면 무선 디버깅을 켜고 python excer_bot.py connect" % want)
+            return self.no_device("adb 에 '%s' 기기가 없음" % want)
         if len(devs) == 1:
             self.serial = devs[0]
             return self.serial
@@ -4656,13 +4656,87 @@ class AdbSender:
                     return fixed
             except KakaoError:
                 pass
-            raise KakaoError("adb 에 붙은 기기가 없음. 무선 디버깅을 켜고 python excer_bot.py connect")
+            return self.no_device("adb 에 붙은 기기가 없음")
         local = [d for d in devs if d.startswith("127.0.0.1:")]   # 127.0.0.1 로 붙은 것은 모두 이 기기(무선 포트와 고정 포트)
         if local:
             fixed = "127.0.0.1:%d" % self.FIXED
             self.serial = fixed if fixed in local else local[0]
             return self.serial
         raise KakaoError("adb 에 붙은 기기가 여럿(%s). excer_bot.json 의 tablet.serial 에 하나를 넣으세요" % ", ".join(devs))
+
+    auto_join = False                                            # run 이 켠다: 안 붙어 있으면 스스로 찾아 붙는다(다른 명령은 connect 로)
+    on_join = None                                               # 스스로 붙은 뒤 부른다(주소를 설정에 둔다)
+    join_at, join_n, joining, join_why = 0.0, 0, False, ""
+
+    def no_device(self, what):
+        """붙은 기기가 없을 때. run 이면 무선 디버깅을 스스로 찾아 붙고(1분에 한 번, 30번 넘게 안 되면 5분에 한 번), 안 되면 KakaoError.
+        그래서 태블릿에서 무선 디버깅만 켜면 도는 run 이 붙는다(2026-12-27.2. 그 전에는 connect 를 따로 쳐야 했다)"""
+        if self.auto_join and not self.joining and time.time() >= self.join_at:
+            self.joining, got, self.join_why = True, "", ""
+            try:
+                port = self.find_port()
+                if port:
+                    got = self.connect(port)[0]
+            except KakaoError as e:                              # 찾았는데 붙지 않음: 까닭을 그대로 말한다
+                self.join_why = "%s" % e
+            finally:
+                self.joining = False
+                self.join_n = 0 if got else self.join_n + 1
+                self.join_at = time.time() + (60 if self.join_n <= 30 else 300)
+            if got:
+                self.log("무선 디버깅에 스스로 붙음: %s%s" % (got, ". 태블릿 화면의 허용 창을 눌러 주세요" if self.pending_auth else ""))
+                if self.on_join:
+                    self.on_join(got)
+                self.serial = got
+                return got
+        if self.auto_join and self.join_why:
+            raise KakaoError(self.join_why)
+        raise KakaoError(what + (". 태블릿의 무선 디버깅을 켜면 1분쯤 뒤 스스로 붙는다(설정 > 개발자 옵션 > 무선 디버깅. 재부팅하면 꺼진다). 켜져 있으면 껐다 켠다"
+                                 if self.auto_join else ". 무선 디버깅이 꺼졌거나 재부팅했으면 무선 디버깅을 켜고 python excer_bot.py connect"))
+
+    def join_tick(self):
+        """안 붙어 있으면 스스로 붙어 본다. run 이 한 바퀴마다 부르고, 실제로 찾는 사이는 no_device 가 정한다(올릴 것이 없을 때도 붙어 있게)"""
+        if self.auto_join and not self.serial and not self.joining and time.time() >= self.join_at:
+            try:
+                self.device()
+            except KakaoError:
+                pass
+
+    def find_port(self):
+        """무선 디버깅 포트: 기기가 알리는 것(mdns)을 먼저, 없거나 아니면 열린 포트를 훑는다. 정말 붙는 것만 고른다. 붙는 것이 없으면
+        기기가 알린 포트(이 기기에 열려 있을 때만. connect 가 왜 안 붙는지 말하게)나 빈 글자"""
+        p = self.mdns_port()
+        if p and self.is_debug(p):
+            return p
+        return self.scan_port() or (p if p and self.probe(int(p)) else "")
+
+    def is_debug(self, port):
+        """이 포트가 무선 디버깅인가: 붙여 보고 상태가 device 가 되는지로 본다. 다른 앱의 포트에 adb connect 를 하면 죽은 연결(offline)이 목록에
+        남고, 다음부터 adb 는 그것을 보고 already connected 라고 한다(2026-12-27 태블릿: 무선 디버깅이 꺼진 채 43595 를 무선 디버깅으로 잘못
+        찾음). 그래서 죽은 연결을 먼저 지우고, 아니면 다시 지운다"""
+        addr, cut = "127.0.0.1:%s" % port, [self.t["adb"], "disconnect", "127.0.0.1:%s" % port]
+        try:
+            s = self.state(addr)
+            if s == "device":
+                return True
+            if s:
+                self.run(cut, None, 10)
+            code, out, err = self.run([self.t["adb"], "connect", addr], None, 12)
+            if "connected" in out and "failed" not in out and "cannot" not in out:
+                for _ in range(8):
+                    s = self.state(addr)
+                    if s == "device":
+                        return True
+                    if s in ("", "unauthorized"):
+                        break
+                    self.sleep(1)
+        except KakaoError:                                       # 대답이 없는 포트(시간 초과)
+            pass
+        try:
+            self.run(cut, None, 10)
+        except KakaoError:
+            pass
+        return False
 
     def mdns_port(self):
         """기기가 알리는 무선 디버깅 포트(adb mdns services 의 _adb-tls-connect). 이 adb 가 mdns 를 못 하면 ''"""
@@ -4687,7 +4761,7 @@ class AdbSender:
             s.close()
 
     def scan_port(self, ranges=((5555, 5556), (30000, 50000), (50000, 61000))):
-        """무선 디버깅 포트 찾기: 기기 안의 열린 포트를 훑어 adb connect 가 되는 것. 무선 디버깅은 3만에서 5만 사이 숫자를 쓴다"""
+        """무선 디버깅 포트 찾기: 기기 안의 열린 포트를 훑어 adb 가 정말 붙는 것(is_debug). 무선 디버깅은 3만에서 5만 사이 숫자를 쓴다"""
         tried = 0
         for lo, hi in ranges:
             for port in range(lo, hi):
@@ -4696,11 +4770,7 @@ class AdbSender:
                 tried += 1
                 if tried > 12:
                     return ""
-                try:
-                    code, out, err = self.run([self.t["adb"], "connect", "127.0.0.1:%d" % port], None, 10)
-                except KakaoError:                               # adb 가 아닌 다른 앱의 포트(대답이 없음): 다음 포트로
-                    continue
-                if "connected" in out and "cannot" not in out and "failed" not in out:
+                if self.is_debug(port):
                     return str(port)
         return ""
 
@@ -9096,7 +9166,7 @@ def main(argv=None):
         if not re.match(r"^(\d{1,5}|[\w.-]+:\d{1,5})$", port):
             finder = AdbSender(cfg, log)                  # 포트를 안 적었으면(또는 '포트' 라고 적었으면) 스스로 찾아 본다
             print("무선 디버깅 포트를 찾는 중(몇 초)")
-            port = finder.mdns_port() or finder.scan_port()
+            port = finder.find_port()
             if port:
                 print("무선 디버깅 포트를 찾았습니다: %s" % port)
             else:
@@ -9241,22 +9311,14 @@ def main(argv=None):
     state_path = base + ("_feed_state.json" if a.feed else "_test_state.json" if a.test else "_state.json")
     bot = Bot(cfg, make_sender(cfg, log), site, state_path, log, room=room)
     if isinstance(bot.sender, AdbSender):              # 켤 때 adb 가 안 붙어 있으면 바로 말한다(재부팅 뒤 무선 디버깅이 꺼진 채 켜는 일)
+        def joined(serial):
+            cfg["tablet"]["serial"] = serial
+            save_cfg(a.config, cfg)
+        bot.sender.auto_join, bot.sender.on_join = not run_alive(base), joined   # 도는 동안에도 무선 디버깅만 켜면 스스로 붙는다(no_device)
         try:
             bot.sender.device()
         except KakaoError as e:
-            why = "%s" % e
-            if not run_alive(base):                    # 무선 디버깅만 켜 두면 connect 를 따로 치지 않아도 되게(2026-12-27.1)
-                try:
-                    port = bot.sender.mdns_port() or bot.sender.scan_port()
-                    if port:
-                        cfg["tablet"]["serial"], done = bot.sender.connect(port)
-                        save_cfg(a.config, cfg)
-                        log("무선 디버깅에 스스로 붙음: %s%s" % (cfg["tablet"]["serial"], ". 화면의 허용 창을 눌러 주세요" if bot.sender.pending_auth else ""))
-                        why = ""
-                except KakaoError as e2:
-                    why = "%s" % e2
-            if why:
-                log("adb 가 안 붙음: %s. 사이트는 지켜보지만 붙을 때까지 올리지 못한다" % why)
+            log("adb 가 안 붙음: %s. 사이트는 지켜보지만 붙을 때까지 올리지 못한다" % e)
     if a.command == "once":
         log("한 번 봄: " + bot.cycle())
         return
@@ -9853,6 +9915,8 @@ def run_loop(bot, log, voice=None, alive_path=None):
     while True:
         ran = False
         try:
+            if hasattr(getattr(bot, "sender", None), "join_tick"):
+                bot.sender.join_tick()                      # 안 붙어 있으면 무선 디버깅을 찾아 스스로 붙는다(2026-12-27.2)
             if bot.due():
                 ran = True
                 r = bot.cycle()
