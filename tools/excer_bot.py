@@ -101,7 +101,8 @@ tablet 준비(태블릿 하나로)
 
 명령(이 파일이 있는 폴더에서)
   python excer_bot.py setup           설정 파일(excer_bot.json)을 만든다. tablet 이면 카카오톡 목록의 방 이름을 번호로 고른다
-  python excer_bot.py connect 포트     (tablet) 무선 디버깅 포트로 같은 기기에 붙는다
+  python excer_bot.py connect         (tablet) 무선 디버깅 포트를 찾아 같은 기기에 붙는다(run 도 스스로 한다)
+  python excer_bot.py pair            (tablet) 태블릿이 봇을 잊었을 때(무선 디버깅 화면의 '페어링된 기기' 가 비었을 때) 다시 맺는다. 화면의 여섯 자리 코드만 친다
   python excer_bot.py check           사이트, 기기 연결, 클립보드를 확인한다(보내지 않음)
   python excer_bot.py status          run 이 돌고 있는지, 사이트를 마지막으로 본 때, 공지 첫 줄, 보이스룸, 멤버 자동 갱신, 최근 기록 다섯 줄,
                                       저장소에 새 판이 있는지. 기기를 건드리지 않으니 run 이 도는 동안 다른 창에서 쳐도 된다
@@ -191,7 +192,7 @@ import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "2026-12-27.2"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
+VERSION = "2026-12-27.3"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
 RAW_BASE = "https://raw.githubusercontent.com/kimjiho88/excer-site/main/"
 RAW_URL = RAW_BASE + "tools/excer_bot.py"
 KST = timezone(timedelta(hours=9))
@@ -269,10 +270,10 @@ DEFAULTS = {
 # 곳은 부탁마다 서버가 정해 둔다(운영 화면의 단계): view 시험 방에 태그 없이, test 시험 방에 태그해서, room 알릴 방에 태그해서
 STAG_TEXT = "정산 확인 부탁드려요"
 STAG_WHERE = {"view": "시험 방 보기", "test": "시험 방 태그", "room": "알릴 방"}
-# 무선 디버깅 포트는 찾았는데 붙지 않을 때의 안내(connect, run)
-ATTACH_HELP = ("1. 태블릿의 무선 디버깅을 껐다 켠 뒤 다시 python excer_bot.py connect(숫자는 필요 없습니다)\n"
-               "2. 여러 번 해도 같으면 짝이 풀린 것일 수 있습니다. 무선 디버깅 화면의 '페어링 코드로 기기 페어링' 을 누르고, 그 창을 띄운 채(화면을 반으로 나눠) "
-               "여기서 adb pair 127.0.0.1:포트 를 치고(포트는 그 창에 보이는 숫자) 그 창의 여섯 자리 코드를 넣은 뒤 python excer_bot.py connect")
+# 무선 디버깅은 켜져 있는데 붙지 않을 때의 안내(connect, run)
+PAIR_HELP = ("태블릿의 무선 디버깅은 켜져 있는데(포트 %s) 봇을 받아 주지 않음. 태블릿이 봇을 잊은 것으로 보임(무선 디버깅 화면의 '페어링된 기기' 가 비어 있음). "
+             "run 을 끝내고 한 번만 다시 맺는다: python excer_bot.py pair")
+ATTACH_HELP = "태블릿의 무선 디버깅을 껐다 켠 뒤 다시 python excer_bot.py connect. 그래도 같으면 python excer_bot.py pair"
 
 
 class KakaoError(Exception):
@@ -4703,12 +4704,64 @@ class AdbSender:
                 pass
 
     def find_port(self):
-        """무선 디버깅 포트: 기기가 알리는 것(mdns)을 먼저, 없거나 아니면 열린 포트를 훑는다. 정말 붙는 것만 고른다. 붙는 것이 없으면
-        기기가 알린 포트(이 기기에 열려 있을 때만. connect 가 왜 안 붙는지 말하게)나 빈 글자"""
+        """붙을 포트: 고정 포트가 열려 있고 붙으면 그것, 아니면 무선 디버깅(adb 인사에 STLS 로 답하는 포트. 페어링이 없어도 알아본다),
+        그것도 없으면 예전처럼 열린 포트에 붙여 보고 고른다. 없으면 빈 글자"""
+        if self.probe(self.FIXED) and self.is_debug(self.FIXED):
+            return str(self.FIXED)
+        ports = self.open_ports()
+        for p in ports:
+            if self.adb_kind(p) == "tls":
+                return str(p)
         p = self.mdns_port()
-        if p and self.is_debug(p):
+        if p and self.probe(int(p)) and self.is_debug(p):
             return p
-        return self.scan_port() or (p if p and self.probe(int(p)) else "")
+        for p in ports[:12]:
+            if self.is_debug(p):
+                return str(p)
+        return ""
+
+    def open_ports(self, lo=30000, hi=61000):
+        """이 기기 안에 열린 포트들(무선 디버깅과 페어링 창이 쓰는 범위)"""
+        return [p for p in range(lo, hi) if self.probe(p)]
+
+    @staticmethod
+    def adb_kind(port):
+        """포트에 adb 인사(CNXN)를 보내 온 답: tls 무선 디버깅(STLS), adb 고정 포트(AUTH, CNXN), 빈 글자 adb 가 아님(다른 앱).
+        adb connect 로는 다른 앱의 포트와 페어링이 풀린 무선 디버깅을 가를 수 없다(둘 다 offline. 2026-12-27 태블릿)"""
+        import socket
+        import struct
+        data, cnxn = b"host::\0", 0x4E584E43
+        s = socket.socket()
+        s.settimeout(1.5)
+        head = b""
+        try:
+            s.connect(("127.0.0.1", int(port)))
+            s.sendall(struct.pack("<6I", cnxn, 0x01000001, 1 << 20, len(data), sum(data), cnxn ^ 0xFFFFFFFF) + data)
+            while len(head) < 4:
+                b = s.recv(4 - len(head))
+                if not b:
+                    break
+                head += b
+        except OSError:
+            pass
+        finally:
+            s.close()
+        return {b"STLS": "tls", b"AUTH": "adb", b"CNXN": "adb"}.get(head, "")
+
+    def pair(self, code, before=()):
+        """페어링 창의 여섯 자리 코드로 맺는다. 창이 떠 있는 동안만 열리는 포트를 스스로 찾는다: before(창을 띄우기 전 열린 포트)에 없던 것부터.
+        돌려주는 것: (됐는지, adb 가 한 말)"""
+        ports = [p for p in self.open_ports() if self.adb_kind(p) != "tls"]
+        said = ""
+        for p in ([x for x in ports if x not in before] + [x for x in ports if x in before])[:12]:
+            try:
+                c, out, err = self.run([self.t["adb"], "pair", "127.0.0.1:%d" % p, code], None, 12)
+            except KakaoError:                                   # 대답이 없는 다른 앱의 포트
+                continue
+            said = (out + err).strip()[:200]
+            if "Successfully paired" in out:
+                return True, said
+        return False, said
 
     def is_debug(self, port):
         """이 포트가 무선 디버깅인가: 붙여 보고 상태가 device 가 되는지로 본다. 다른 앱의 포트에 adb connect 를 하면 죽은 연결(offline)이 목록에
@@ -4760,20 +4813,6 @@ class AdbSender:
         finally:
             s.close()
 
-    def scan_port(self, ranges=((5555, 5556), (30000, 50000), (50000, 61000))):
-        """무선 디버깅 포트 찾기: 기기 안의 열린 포트를 훑어 adb 가 정말 붙는 것(is_debug). 무선 디버깅은 3만에서 5만 사이 숫자를 쓴다"""
-        tried = 0
-        for lo, hi in ranges:
-            for port in range(lo, hi):
-                if not self.probe(port):
-                    continue
-                tried += 1
-                if tried > 12:
-                    return ""
-                if self.is_debug(port):
-                    return str(port)
-        return ""
-
     def state(self, addr):
         """adb devices 가 말하는 이 주소의 상태: device 붙음, offline, unauthorized, authorizing, connecting. 목록에 없으면 빈 글자"""
         code, out, err = self.run([self.t["adb"], "devices"], None, 20)
@@ -4783,12 +4822,12 @@ class AdbSender:
                 return w[1]
         return ""
 
-    def attach(self, addr):
+    def attach(self, addr, renew=True):
         """adb connect 를 하고 정말 붙었는지(device)까지 본다. adb 는 붙은 직후 끊긴 기기나 허용되지 않은 기기에도 connected 나 already connected 라고
         답한다(2026-12-27 태블릿: 재부팅 뒤 주소가 빈 '붙었습니다'). 8초 안에 안 붙으면 adb 를 새로 띄워 한 번 더 한다(죽은 연결이 목록에 남아 있으면
         adb connect 가 그것만 보고 already connected 라고 한다). 돌려주는 것: (마지막 상태, adb 가 한 말). 상태가 device 면 붙음"""
         s = msg = ""
-        for fresh in (False, True):
+        for fresh in ((False, True) if renew else (False,)):
             if fresh:
                 for args in (["disconnect", addr], ["kill-server"]):
                     try:
@@ -4817,8 +4856,10 @@ class AdbSender:
 
     def connect(self, port):
         addr = port if ":" in str(port) else "127.0.0.1:%s" % port
-        s, msg = self.attach(addr)
+        s, msg = self.attach(addr, renew=self.join_n == 0)
         if s != "device":
+            if addr.startswith("127.0.0.1:") and self.adb_kind(addr.split(":")[1]) == "tls":
+                raise KakaoError(PAIR_HELP % addr.split(":")[1])
             if "refused" in msg:                        # 흔한 실수: 예로 든 숫자나 페어링 창의 포트를 넣음
                 msg += ("\n포트를 확인하세요. 안내에 예로 적힌 숫자가 아니라 이 기기 화면에 보이는 숫자이고, 페어링 창의 포트가 아니라 "
                         "무선 디버깅 첫 화면 'IP 주소 및 포트' 의 : 뒤 숫자입니다(무선 디버깅을 껐다 켜거나 재부팅하면 바뀝니다).\n"
@@ -4830,6 +4871,7 @@ class AdbSender:
         done = []
         # Termux 가 오래 돌 때 안드로이드가 끄지 않게. 화면은 꺼져도 된다(봇이 쓸 때 켠다)
         for cmd, what in (("settings put global settings_enable_monitor_phantom_procs false", "Termux 강제 종료 막기"),
+                          ("settings put global adb_allowed_connection_time 0", "봇 허용이 일주일 뒤 저절로 풀리지 않게"),   # 개발자 옵션의 'ADB 승인 시간 제한 사용 중지' 와 같다(2026-12-27)
                           ("cmd deviceidle whitelist +com.termux.api", "Termux:API 절전 예외")):   # 클립보드 명령이 잠들어 멈추지 않게(2026-10-31)
             try:
                 self.sh(cmd)
@@ -9129,7 +9171,7 @@ def cmd_feed(path, op):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="사이트의 벙 일정을 늘 지켜보다가 오픈채팅방에 올리고 공지로 건다")
-    ap.add_argument("command", choices=["setup", "connect", "check", "status", "update", "quiet", "reset", "list", "test", "run", "once", "sample-feed", "feed", "ui", "study", "calibrate", "voice", "members", "greet", "export", "rotate", "selftest"])
+    ap.add_argument("command", choices=["setup", "connect", "pair", "check", "status", "update", "quiet", "reset", "list", "test", "run", "once", "sample-feed", "feed", "ui", "study", "calibrate", "voice", "members", "greet", "export", "rotate", "selftest"])
     ap.add_argument("arg", nargs="?", default="", help="connect: 무선 디버깅 포트, feed: add, change, close, del, soon, full, deadline, voice: study, status, raw, now, look, on, off, quiet: 00:30-07:30 또는 off, members: push, check, study, key, at, watch, every, greet: on, test, off, text, study, now, remind, export: on, off, at, now, study, check, rotate: 가로, 세로, off")
     ap.add_argument("arg2", nargs="?", default="", help="members key: 봇 열쇠(없으면 클립보드), members at: 05:10 또는 off, members watch: 30 또는 off, members every: 240 또는 off, greet text: 인사 글(없으면 클립보드), greet now: 태그할 닉네임, greet remind: 며칠마다(또는 off), export at: 05:40")
     ap.add_argument("arg3", nargs="?", default="", help="greet remind: 시각(17:00)")
@@ -9161,8 +9203,10 @@ def main(argv=None):
     if a.command == "reset":                           # 본 글 기록을 비운다(사이트 글을 한꺼번에 옮기거나 지운 뒤). run 을 먼저 멈춘다
         print(cmd_reset(base, base + ("_feed_state.json" if a.feed else "_test_state.json" if a.test else "_state.json")))
         return
-    if a.command == "connect":
-        port = a.arg
+    if a.command == "pair" and not cmd_pair(AdbSender(cfg, log)):
+        sys.exit(1)
+    if a.command in ("connect", "pair"):               # pair 는 맺은 뒤 이어서 붙는다
+        port = a.arg if a.command == "connect" else ""
         if not re.match(r"^(\d{1,5}|[\w.-]+:\d{1,5})$", port):
             finder = AdbSender(cfg, log)                  # 포트를 안 적었으면(또는 '포트' 라고 적었으면) 스스로 찾아 본다
             print("무선 디버깅 포트를 찾는 중(몇 초)")
@@ -9170,16 +9214,15 @@ def main(argv=None):
             if port:
                 print("무선 디버깅 포트를 찾았습니다: %s" % port)
             else:
-                raise SystemExit("찾지 못했습니다. 무선 디버깅이 켜져 있는지 보고(설정 > 개발자 옵션 > 무선 디버깅) 다시 python excer_bot.py connect\n"
-                                 "그래도 안 되면 숫자를 직접: python excer_bot.py connect 포트   예: python excer_bot.py connect 37581\n"
-                                 "포트는 숫자이고 기기마다 다릅니다. 무선 디버깅 글자를 눌러 들어간 화면의 'IP 주소 및 포트' 가 192.168.0.12:37581 이면 37581.\n"
-                                 "페어링 창의 포트가 아닙니다. 무선 디버깅을 껐다 켜거나 재부팅하면 숫자가 바뀝니다.\n"
-                                 "켜져 있는데도 못 찾으면:\n" + ATTACH_HELP)
+                raise SystemExit("찾지 못했습니다. 태블릿의 무선 디버깅을 켜고(설정 > 개발자 옵션 > 무선 디버깅. 재부팅하면 꺼집니다) 다시 python excer_bot.py connect\n"
+                                 "켜져 있는데도 이러면 python excer_bot.py pair")
         conn = AdbSender(cfg, log)
         serial, done = conn.connect(port)
         cfg["tablet"]["serial"] = serial                   # 이 기기로 정해 둔다(같은 기기가 다른 이름으로 하나 더 보여도 헷갈리지 않게)
         save_cfg(a.config, cfg)
         print("붙었습니다: %s%s" % (serial, (", 설정함: " + ", ".join(done)) if done else ""))
+        if a.command == "pair":
+            print("이제 python excer_bot.py run")
         if conn.pending_auth:
             print("태블릿 화면에 'USB 디버깅을 허용하시겠습니까?' 창이 떴으면 '이 컴퓨터에서 항상 허용' 을 켜고 허용을 누른 뒤 python excer_bot.py connect 를 한 번 더 치세요."
                   " 그러면 무선 디버깅이 저절로 꺼져도 붙는 고정 포트(%d)가 됩니다(재부팅 전까지)." % AdbSender.FIXED)
@@ -10004,6 +10047,31 @@ def bot_pid(pid):
             return b"excer_bot" in f.read()
     except (OSError, ValueError, TypeError):
         return None
+
+
+def cmd_pair(tab, ask=input, say=print):
+    """태블릿이 봇을 잊었을 때 다시 맺는다(페어링). 사람은 화면의 여섯 자리 코드만 친다. 됐으면(또는 이미 맺어져 있으면) True"""
+    say("무선 디버깅을 보는 중(몇 초)")
+    before = tab.open_ports()
+    if not any(tab.adb_kind(p) == "tls" for p in before):
+        say("태블릿의 무선 디버깅이 꺼져 있으면 먼저 켭니다(설정 > 개발자 옵션 > 무선 디버깅).")
+    say("1. 이 창 옆에 설정을 띄웁니다(최근 앱에서 분할 화면). 설정이 가려지면 코드 창이 닫힙니다.\n"
+        "2. 설정 > 개발자 옵션 > 무선 디버깅에서 '페어링 코드로 기기 페어링' 을 누릅니다.\n"
+        "3. 그 창의 여섯 자리 코드를 여기에 치고 엔터.")
+    for left in (2, 1, 0):
+        try:
+            code = re.sub(r"\D", "", ask("코드: ") or "")
+        except EOFError:
+            return False
+        if len(code) != 6:
+            say("숫자 여섯 자리여야 합니다.")
+            continue
+        done, said = tab.pair(code, before)
+        if done:
+            say("페어링했습니다.")
+            return True
+        say("페어링하지 못했습니다. 코드 창이 떠 있는지, 코드가 맞는지 보세요(창을 다시 열면 코드가 바뀝니다)." + (" adb 가 한 말: " + said if said else ""))
+    return False
 
 
 def run_alive(base, now_ts=None):
