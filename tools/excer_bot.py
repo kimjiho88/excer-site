@@ -191,7 +191,7 @@ import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "2026-12-08.1"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
+VERSION = "2026-12-27.1"                 # 이 파일의 판. status 와 check 가 보여 준다. update 는 파일 내용으로 견준다(같은 날 고쳐도 받게)
 RAW_BASE = "https://raw.githubusercontent.com/kimjiho88/excer-site/main/"
 RAW_URL = RAW_BASE + "tools/excer_bot.py"
 KST = timezone(timedelta(hours=9))
@@ -269,6 +269,10 @@ DEFAULTS = {
 # 곳은 부탁마다 서버가 정해 둔다(운영 화면의 단계): view 시험 방에 태그 없이, test 시험 방에 태그해서, room 알릴 방에 태그해서
 STAG_TEXT = "정산 확인 부탁드려요"
 STAG_WHERE = {"view": "시험 방 보기", "test": "시험 방 태그", "room": "알릴 방"}
+# 무선 디버깅 포트는 찾았는데 붙지 않을 때의 안내(connect, run)
+ATTACH_HELP = ("1. 태블릿의 무선 디버깅을 껐다 켠 뒤 다시 python excer_bot.py connect\n"
+               "2. 그래도 같으면 짝을 다시 맺습니다. 무선 디버깅 화면의 '페어링 코드로 기기 페어링' 을 누르고, 그 창을 띄운 채(화면을 반으로 나눠) "
+               "여기서 adb pair 127.0.0.1:포트 를 치고(포트는 그 창에 보이는 숫자) 그 창의 여섯 자리 코드를 넣은 뒤 python excer_bot.py connect")
 
 
 class KakaoError(Exception):
@@ -4644,6 +4648,14 @@ class AdbSender:
             self.serial = devs[0]
             return self.serial
         if not devs:
+            fixed = "127.0.0.1:%d" % self.FIXED                # 저장된 주소가 없어도 고정 포트가 열려 있으면 그리로
+            try:
+                self.run([self.t["adb"], "connect", fixed], None, 10)
+                if self.state(fixed) == "device":
+                    self.serial = fixed
+                    return fixed
+            except KakaoError:
+                pass
             raise KakaoError("adb 에 붙은 기기가 없음. 무선 디버깅을 켜고 python excer_bot.py connect")
         local = [d for d in devs if d.startswith("127.0.0.1:")]   # 127.0.0.1 로 붙은 것은 모두 이 기기(무선 포트와 고정 포트)
         if local:
@@ -4686,23 +4698,65 @@ class AdbSender:
                     return ""
                 try:
                     code, out, err = self.run([self.t["adb"], "connect", "127.0.0.1:%d" % port], None, 10)
-                except KakaoError:
-                    return ""
+                except KakaoError:                               # adb 가 아닌 다른 앱의 포트(대답이 없음): 다음 포트로
+                    continue
                 if "connected" in out and "cannot" not in out and "failed" not in out:
                     return str(port)
         return ""
 
+    def state(self, addr):
+        """adb devices 가 말하는 이 주소의 상태: device 붙음, offline, unauthorized, authorizing, connecting. 목록에 없으면 빈 글자"""
+        code, out, err = self.run([self.t["adb"], "devices"], None, 20)
+        for l in out.splitlines():
+            w = l.split()
+            if len(w) >= 2 and w[0] == addr:
+                return w[1]
+        return ""
+
+    def attach(self, addr):
+        """adb connect 를 하고 정말 붙었는지(device)까지 본다. adb 는 붙은 직후 끊긴 기기나 허용되지 않은 기기에도 connected 나 already connected 라고
+        답한다(2026-12-27 태블릿: 재부팅 뒤 주소가 빈 '붙었습니다'). 8초 안에 안 붙으면 adb 를 새로 띄워 한 번 더 한다(죽은 연결이 목록에 남아 있으면
+        adb connect 가 그것만 보고 already connected 라고 한다). 돌려주는 것: (마지막 상태, adb 가 한 말). 상태가 device 면 붙음"""
+        s = msg = ""
+        for fresh in (False, True):
+            if fresh:
+                for args in (["disconnect", addr], ["kill-server"]):
+                    try:
+                        self.run([self.t["adb"]] + args, None, 15)
+                    except KakaoError:
+                        pass
+                self.sleep(1)
+            try:
+                code, out, err = self.run([self.t["adb"], "connect", addr], None, 20)
+            except KakaoError as e:                          # adb 가 멈춤(시간 초과)
+                s, msg = "", ("%s" % e)[:200]
+                continue
+            msg = (out + err).strip()[:200]
+            if "refused" in msg:                             # 그 포트에 아무것도 없다: 다시 해도 같다
+                return "", msg
+            if "connected" not in out or "cannot" in out or "failed" in out:
+                continue
+            for _ in range(8):
+                s = self.state(addr)
+                if s in ("device", ""):                      # 붙었거나, 목록에서 사라졌다(기다려도 돌아오지 않는다)
+                    break
+                self.sleep(1)
+            if s == "device":
+                return s, msg
+        return s, msg
+
     def connect(self, port):
         addr = port if ":" in str(port) else "127.0.0.1:%s" % port
-        code, out, err = self.run([self.t["adb"], "connect", addr], None, 20)
-        if "connected" not in out or "cannot" in out or "failed" in out:
-            msg = (out + err).strip()[:200]
+        s, msg = self.attach(addr)
+        if s != "device":
             if "refused" in msg:                        # 흔한 실수: 예로 든 숫자나 페어링 창의 포트를 넣음
                 msg += ("\n포트를 확인하세요. 안내에 예로 적힌 숫자가 아니라 이 기기 화면에 보이는 숫자이고, 페어링 창의 포트가 아니라 "
                         "무선 디버깅 첫 화면 'IP 주소 및 포트' 의 : 뒤 숫자입니다(무선 디버깅을 껐다 켜거나 재부팅하면 바뀝니다).\n"
                         "숫자를 안 적고 python excer_bot.py connect 만 치면 스스로 찾아 봅니다.")
-            raise KakaoError("adb connect 실패: %s" % msg)
-        self.serial = addr
+                raise KakaoError("adb connect 실패: %s" % msg)
+            raise KakaoError("무선 디버깅(%s)을 찾았지만 붙지 않음(상태 %s, adb 가 한 말: %s)\n%s" % (addr, s or "끊김", msg or "없음", ATTACH_HELP))
+        was = self.t.get("serial") or ""
+        self.serial = self.t["serial"] = addr              # 아래에서 끊겨 다시 붙을 때 예전 주소로 가지 않게
         done = []
         # Termux 가 오래 돌 때 안드로이드가 끄지 않게. 화면은 꺼져도 된다(봇이 쓸 때 켠다)
         for cmd, what in (("settings put global settings_enable_monitor_phantom_procs false", "Termux 강제 종료 막기"),
@@ -4715,6 +4769,10 @@ class AdbSender:
         fixed = self.fixed_port(addr)
         if fixed:
             done.append(fixed)
+        elif not self.pending_auth and self.state(addr) != "device":   # 고정 포트를 열려다 연결이 끊겼다: 붙었다고 하지 않는다
+            self.serial, self.t["serial"] = "", was
+            raise KakaoError("붙었다가 끊김(%s). python excer_bot.py connect 를 한 번 더 치세요.\n%s" % (addr, ATTACH_HELP))
+        self.serial = self.serial or addr
         return self.serial, done
 
     FIXED = 5555
@@ -4726,7 +4784,7 @@ class AdbSender:
         fixed = "127.0.0.1:%d" % self.FIXED
         if addr == fixed:
             return "고정 포트 %d" % self.FIXED
-        ok = lambda out: "connected" in out and "failed" not in out and "cannot" not in out
+        ok = lambda out: "connected" in out and "failed" not in out and "cannot" not in out and self.state(fixed) == "device"
         try:
             code, out, err = self.run([self.t["adb"], "connect", fixed], None, 10)
             if ok(out):                                           # 이미 열려 있음
@@ -4741,7 +4799,7 @@ class AdbSender:
                 if ok(out):
                     self.serial = fixed
                     return "고정 포트 %d(무선 디버깅이 꺼져도 붙음, 재부팅 전까지)" % self.FIXED
-                if re.search(r"authenticat|unauthorized", out + err):
+                if re.search(r"authenticat|unauthorized", out + err) or self.state(fixed) in ("unauthorized", "authorizing"):
                     self.pending_auth = True                      # 화면의 허용 창을 눌러야 한다
                     return ""
                 self.sleep(1.5)
@@ -9045,7 +9103,8 @@ def main(argv=None):
                 raise SystemExit("찾지 못했습니다. 무선 디버깅이 켜져 있는지 보고(설정 > 개발자 옵션 > 무선 디버깅) 다시 python excer_bot.py connect\n"
                                  "그래도 안 되면 숫자를 직접: python excer_bot.py connect 포트   예: python excer_bot.py connect 37581\n"
                                  "포트는 숫자이고 기기마다 다릅니다. 무선 디버깅 글자를 눌러 들어간 화면의 'IP 주소 및 포트' 가 192.168.0.12:37581 이면 37581.\n"
-                                 "페어링 창의 포트가 아닙니다. 무선 디버깅을 껐다 켜거나 재부팅하면 숫자가 바뀝니다.")
+                                 "페어링 창의 포트가 아닙니다. 무선 디버깅을 껐다 켜거나 재부팅하면 숫자가 바뀝니다.\n"
+                                 "켜져 있는데도 못 찾으면:\n" + ATTACH_HELP)
         conn = AdbSender(cfg, log)
         serial, done = conn.connect(port)
         cfg["tablet"]["serial"] = serial                   # 이 기기로 정해 둔다(같은 기기가 다른 이름으로 하나 더 보여도 헷갈리지 않게)
@@ -9185,7 +9244,19 @@ def main(argv=None):
         try:
             bot.sender.device()
         except KakaoError as e:
-            log("adb 가 안 붙음: %s. 사이트는 지켜보지만 붙을 때까지 올리지 못한다" % e)
+            why = "%s" % e
+            if not run_alive(base):                    # 무선 디버깅만 켜 두면 connect 를 따로 치지 않아도 되게(2026-12-27.1)
+                try:
+                    port = bot.sender.mdns_port() or bot.sender.scan_port()
+                    if port:
+                        cfg["tablet"]["serial"], done = bot.sender.connect(port)
+                        save_cfg(a.config, cfg)
+                        log("무선 디버깅에 스스로 붙음: %s%s" % (cfg["tablet"]["serial"], ". 화면의 허용 창을 눌러 주세요" if bot.sender.pending_auth else ""))
+                        why = ""
+                except KakaoError as e2:
+                    why = "%s" % e2
+            if why:
+                log("adb 가 안 붙음: %s. 사이트는 지켜보지만 붙을 때까지 올리지 못한다" % why)
     if a.command == "once":
         log("한 번 봄: " + bot.cycle())
         return
